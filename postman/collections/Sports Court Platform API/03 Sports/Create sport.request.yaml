@@ -1,0 +1,16 @@
+$kind: http-request
+url: "{{base_url}}/sports"
+method: POST
+headers:
+  - key: Authorization
+    value: "Bearer {{admin_token}}"
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Postman Test Sport",
+      "description": "Created by the API collection"
+    }
+order: 98

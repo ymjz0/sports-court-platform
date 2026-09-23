@@ -1,0 +1,13 @@
+$kind: http-request
+url: '{{base_url}}/open-play?sport_id={{sport_id}}&date={{open_play_date}}'
+method: GET
+queryParams:
+  - key: sport_id
+    value: '{{sport_id}}'
+  - key: date
+    value: '{{open_play_date}}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Open Play sessions listed', () => pm.expect(pm.response.code).to.eql(200));
+order: 1000

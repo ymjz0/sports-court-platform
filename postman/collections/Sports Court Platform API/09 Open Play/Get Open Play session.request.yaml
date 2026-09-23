@@ -1,0 +1,8 @@
+$kind: http-request
+url: "{{base_url}}/open-play/{{open_play_session_id}}"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Open Play session retrieved', () => pm.expect(pm.response.code).to.eql(200));
+order: 1100

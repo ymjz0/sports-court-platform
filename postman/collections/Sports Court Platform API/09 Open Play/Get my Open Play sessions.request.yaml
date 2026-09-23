@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{base_url}}/open-play/me"
+method: GET
+headers:
+  Authorization: Bearer {{player_token}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('My Open Play sessions listed', () => pm.expect(pm.response.code).to.eql(200));
+order: 2100

@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{base_url}}/reservations/verify-qr"
+method: POST
+headers:
+  - key: Authorization
+    value: "Bearer {{owner_token}}"
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "qr_token": "{{qr_token}}"
+    }
+order: 6000

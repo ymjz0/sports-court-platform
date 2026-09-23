@@ -1,0 +1,10 @@
+workspace:
+  id: 05e91c3d-1087-4dbd-889a-d7d217ed3764
+localResources:
+  environments:
+    - ../environments/Sports Court Platform - Local.environment.yaml
+cloudResources:
+  globals:
+    ../postman/globals/workspace.globals.yaml: 6ebc8868-964e-49c6-8d1e-dc50b2699bdf
+  environments:
+    ../environments/Sports Court Platform - Local.environment.yaml: 57636686-0cdfd8b4-4a6d-4045-b4c3-2ab22d625674

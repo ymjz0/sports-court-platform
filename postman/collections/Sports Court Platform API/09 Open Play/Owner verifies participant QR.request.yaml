@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{base_url}}/open-play/verify-qr"
+method: POST
+headers:
+  - key: Authorization
+    value: "Bearer {{owner_token}}"
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "qr_token": "{{open_play_qr_token}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Open Play QR verified', () => pm.expect(pm.response.code).to.eql(201));
+order: 1500

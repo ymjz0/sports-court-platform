@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{base_url}}/open-play/{{open_play_session_id}}/match-end"
+method: POST
+headers:
+  Authorization: Bearer {{player2_token}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Open Play match ended by both players', () => {
+        pm.expect(pm.response.code).to.eql(200);
+        pm.expect(pm.response.json().data.score_submission_ready).to.eql(true);
+      });
+order: 1700

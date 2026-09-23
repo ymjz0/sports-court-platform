@@ -1,0 +1,11 @@
+$kind: http-request
+url: "{{base_url}}/reservations/{{reservation_id}}/qr"
+method: POST
+headers:
+  Authorization: Bearer {{player_token}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('QR generated', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));
+      pm.collectionVariables.set('qr_token', pm.response.json().data.qr_token);
+order: 1000

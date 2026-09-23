@@ -1,0 +1,381 @@
+Project sports_court_db {
+  database_type: 'MySQL'
+}
+
+Table users {
+  id int [pk, increment]
+  first_name varchar(100)
+  last_name varchar(100)
+  email varchar(255) [unique]
+  password varchar(255)
+  phone varchar(30)
+  role enum
+  status enum
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table sports {
+  id int [pk, increment]
+  name varchar(100) [unique]
+  description text
+  status enum
+  created_at timestamp
+}
+
+Table player_profiles {
+  id int [pk, increment]
+  user_id int [unique]
+  number_of_plays int
+  wins int
+  losses int
+  player_rank varchar(50)
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table player_stats {
+  id int [pk, increment]
+  user_id int [unique]
+  matches_played int
+  wins int
+  losses int
+  points_scored int
+  updated_at timestamp
+}
+
+Table facilities {
+  id int [pk, increment]
+  owner_id int
+  name varchar(150)
+  description text
+  address varchar(255)
+  city varchar(100)
+  latitude decimal(10,8)
+  longitude decimal(11,8)
+  contact_number varchar(30)
+  email varchar(255)
+  status enum
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table facility_staff {
+  id int [pk, increment]
+  facility_id int
+  user_id int
+  assigned_at timestamp
+  status enum
+  indexes {
+    (facility_id, user_id) [unique]
+  }
+}
+
+Table courts {
+  id int [pk, increment]
+  facility_id int
+  sport_id int
+  name varchar(150)
+  description text
+  hourly_rate decimal(10,2)
+  capacity int
+  status enum
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table operating_hours {
+  id int [pk, increment]
+  facility_id int
+  day_of_week int
+  open_time time
+  close_time time
+  status enum
+  indexes {
+    (facility_id, day_of_week) [unique]
+  }
+}
+
+Table facility_closures {
+  id int [pk, increment]
+  facility_id int
+  closure_date date
+  reason varchar(255)
+  created_at timestamp
+  indexes {
+    (facility_id, closure_date) [unique]
+  }
+}
+
+Table closures {
+  id int [pk, increment]
+  facility_id int
+  court_id int
+  title varchar(150)
+  reason text
+  start_datetime datetime
+  end_datetime datetime
+  created_by int
+  status enum
+  created_at timestamp
+}
+
+Table reservations {
+  id int [pk, increment]
+  user_id int
+  court_id int
+  reservation_date date
+  start_time time
+  end_time time
+  purpose varchar(255)
+  number_of_players int
+  status enum
+  notes text
+  approved_by int
+  approved_at datetime
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table reservation_players {
+  id int [pk, increment]
+  reservation_id int
+  user_id int
+  role enum
+  status enum
+  joined_at timestamp
+  indexes {
+    (reservation_id, user_id) [unique]
+  }
+}
+
+Table reservation_invites {
+  id int [pk, increment]
+  reservation_id int
+  inviter_user_id int
+  invitee_user_id int
+  email varchar(255)
+  status enum
+  created_at timestamp
+  updated_at timestamp
+  indexes {
+    (reservation_id, invitee_user_id) [unique]
+  }
+}
+
+Table reservation_matches {
+  id int [pk, increment]
+  reservation_id int [unique]
+  host_user_id int
+  guest_user_id int
+  status enum
+  host_ended_at datetime
+  guest_ended_at datetime
+  host_score int
+  guest_score int
+  submitted_by_user_id int
+  submitted_at datetime
+  confirmed_by_user_id int
+  confirmed_at datetime
+  winner_user_id int
+  notes text
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table open_play_sessions {
+  id int [pk, increment]
+  facility_id int
+  court_id int
+  sport_id int
+  title varchar(150)
+  description text
+  session_date date
+  start_time time
+  end_time time
+  max_players int
+  current_players int
+  status enum
+  created_by int
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table open_play_session_courts {
+  id int [pk, increment]
+  session_id int
+  court_id int
+  status enum
+  created_at timestamp
+  indexes {
+    (session_id, court_id) [unique]
+  }
+}
+
+Table open_play_participants {
+  id int [pk, increment]
+  session_id int
+  user_id int
+  status enum
+  joined_at timestamp
+  indexes {
+    (session_id, user_id) [unique]
+  }
+}
+
+Table open_play_matches {
+  id int [pk, increment]
+  session_id int
+  court_id int
+  status enum
+  player_one_user_id int
+  player_two_user_id int
+  player_one_ended_at datetime
+  player_two_ended_at datetime
+  player_one_score int
+  player_two_score int
+  submitted_by_user_id int
+  submitted_at datetime
+  confirmed_by_user_id int
+  confirmed_at datetime
+  winner_user_id int
+  ended_reason enum
+  actual_end_time datetime
+  notes text
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table open_play_match_players {
+  id int [pk, increment]
+  match_id int
+  user_id int
+  team enum
+  status enum
+  created_at timestamp
+  indexes {
+    (match_id, user_id) [unique]
+  }
+}
+
+Table open_play_qr_codes {
+  id int [pk, increment]
+  session_id int
+  participant_id int
+  qr_token varchar(255) [unique]
+  qr_data text
+  status enum
+  generated_at timestamp
+  expires_at datetime
+  indexes {
+    (session_id, participant_id) [unique]
+  }
+}
+
+Table open_play_check_ins {
+  id int [pk, increment]
+  session_id int
+  participant_id int
+  verified_by int
+  checked_in_at datetime
+  status enum
+  notes text
+  indexes {
+    (session_id, participant_id) [unique]
+  }
+}
+
+Table qr_codes {
+  id int [pk, increment]
+  reservation_id int [unique]
+  qr_token varchar(255) [unique]
+  qr_data text
+  status enum
+  generated_at timestamp
+  expires_at datetime
+}
+
+Table check_ins {
+  id int [pk, increment]
+  reservation_id int [unique]
+  verified_by int
+  checked_in_at datetime
+  status enum
+  notes text
+}
+
+Table notifications {
+  id int [pk, increment]
+  user_id int
+  reservation_id int
+  title varchar(150)
+  message text
+  type varchar(50)
+  is_read boolean
+  created_at timestamp
+}
+
+Table audit_logs {
+  id bigint [pk, increment]
+  user_id int
+  action varchar(100)
+  table_name varchar(100)
+  record_id int
+  description text
+  created_at timestamp
+}
+
+Ref: player_profiles.user_id - users.id
+Ref: player_stats.user_id - users.id
+Ref: facilities.owner_id > users.id
+Ref: facility_staff.facility_id > facilities.id
+Ref: facility_staff.user_id > users.id
+Ref: courts.facility_id > facilities.id
+Ref: courts.sport_id > sports.id
+Ref: operating_hours.facility_id > facilities.id
+Ref: facility_closures.facility_id > facilities.id
+Ref: closures.facility_id > facilities.id
+Ref: closures.court_id > courts.id
+Ref: closures.created_by > users.id
+Ref: reservations.user_id > users.id
+Ref: reservations.court_id > courts.id
+Ref: reservations.approved_by > users.id
+Ref: reservation_players.reservation_id > reservations.id
+Ref: reservation_players.user_id > users.id
+Ref: reservation_invites.reservation_id > reservations.id
+Ref: reservation_invites.inviter_user_id > users.id
+Ref: reservation_invites.invitee_user_id > users.id
+Ref: reservation_matches.reservation_id - reservations.id
+Ref: reservation_matches.host_user_id > users.id
+Ref: reservation_matches.guest_user_id > users.id
+Ref: reservation_matches.submitted_by_user_id > users.id
+Ref: reservation_matches.confirmed_by_user_id > users.id
+Ref: reservation_matches.winner_user_id > users.id
+Ref: open_play_sessions.facility_id > facilities.id
+Ref: open_play_sessions.court_id > courts.id
+Ref: open_play_sessions.sport_id > sports.id
+Ref: open_play_sessions.created_by > users.id
+Ref: open_play_session_courts.session_id > open_play_sessions.id
+Ref: open_play_session_courts.court_id > courts.id
+Ref: open_play_participants.session_id > open_play_sessions.id
+Ref: open_play_participants.user_id > users.id
+Ref: open_play_matches.session_id > open_play_sessions.id
+Ref: open_play_matches.court_id > courts.id
+Ref: open_play_matches.player_one_user_id > users.id
+Ref: open_play_matches.player_two_user_id > users.id
+Ref: open_play_matches.submitted_by_user_id > users.id
+Ref: open_play_matches.confirmed_by_user_id > users.id
+Ref: open_play_matches.winner_user_id > users.id
+Ref: open_play_match_players.match_id > open_play_matches.id
+Ref: open_play_match_players.user_id > users.id
+Ref: open_play_qr_codes.session_id > open_play_sessions.id
+Ref: open_play_qr_codes.participant_id > open_play_participants.id
+Ref: open_play_check_ins.session_id > open_play_sessions.id
+Ref: open_play_check_ins.participant_id > open_play_participants.id
+Ref: open_play_check_ins.verified_by > users.id
+Ref: qr_codes.reservation_id - reservations.id
+Ref: check_ins.reservation_id - reservations.id
+Ref: check_ins.verified_by > users.id
+Ref: notifications.user_id > users.id
+Ref: notifications.reservation_id > reservations.id
+Ref: audit_logs.user_id > users.id

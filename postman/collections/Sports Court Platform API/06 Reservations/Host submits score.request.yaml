@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{base_url}}/reservations/{{reservation_id}}/submit-score"
+method: POST
+headers:
+  - key: Authorization
+    value: "Bearer {{player_token}}"
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "host_score": {{reservation_host_score}},
+      "guest_score": {{reservation_guest_score}}
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Private score submitted', () => pm.expect(pm.response.code).to.eql(200));
+order: 3900

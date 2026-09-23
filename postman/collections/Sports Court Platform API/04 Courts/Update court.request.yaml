@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{base_url}}/courts/{{court_id}}"
+method: PUT
+headers:
+  - key: Authorization
+    value: "Bearer {{owner_token}}"
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Basketball Court Updated",
+      "hourly_rate": 550,
+      "capacity": 10
+    }
+order: 6000

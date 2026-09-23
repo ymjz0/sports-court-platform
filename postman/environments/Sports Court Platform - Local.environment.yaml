@@ -1,0 +1,66 @@
+name: Sports Court Platform - Local
+values:
+  - key: base_url
+    value: 'http://localhost:5000/api'
+  - key: player_email
+    value: ''
+  - key: player_password
+    value: ''
+  - key: player2_email
+    value: ''
+  - key: player2_password
+    value: ''
+  - key: owner_email
+    value: ''
+  - key: owner_password
+    value: ''
+  - key: admin_email
+    value: ''
+  - key: admin_password
+    value: ''
+  - key: facility_id
+    value: ''
+  - key: court_id
+    value: ''
+  - key: sport_id
+    value: '1'
+  - key: test_date
+    value: '2026-09-25'
+  - key: conflict_date
+    value: '2026-09-26'
+  - key: court_number
+    value: '5'
+  - key: player_token
+    value: ''
+  - key: player2_token
+    value: ''
+  - key: owner_token
+    value: ''
+  - key: admin_token
+    value: ''
+  - key: reservation_id
+    value: ''
+  - key: pending_reservation_id
+    value: ''
+  - key: reservation_match_id
+    value: ''
+  - key: invitee_user_id
+    value: '3'
+  - key: open_play_session_id
+    value: ''
+  - key: open_play_match_id
+    value: ''
+  - key: open_play_participant_id
+    value: ''
+  - key: open_play_qr_token
+    value: ''
+  - key: score_player_one
+    value: '21'
+  - key: score_player_two
+    value: '18'
+  - key: reservation_host_score
+    value: '21'
+  - key: reservation_guest_score
+    value: '18'
+  - key: qr_token
+    value: ''

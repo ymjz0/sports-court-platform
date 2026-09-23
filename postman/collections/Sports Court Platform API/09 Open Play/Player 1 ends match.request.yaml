@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{base_url}}/open-play/{{open_play_session_id}}/match-end"
+method: POST
+headers:
+  Authorization: Bearer {{player_token}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Open Play player 1 ended match', () => pm.expect(pm.response.code).to.eql(200));
+      if (pm.response.code === 200) {
+        pm.collectionVariables.set('open_play_match_id', pm.response.json().data.match_id);
+      }
+order: 1600

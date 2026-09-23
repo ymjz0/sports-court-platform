@@ -1,0 +1,7 @@
+$kind: http-request
+url: "{{base_url}}/reservations/{{pending_reservation_id}}/qr"
+method: POST
+headers:
+  - key: Authorization
+    value: "Bearer {{player_token}}"
+order: 5000

@@ -1,0 +1,7 @@
+$kind: http-request
+url: "{{base_url}}/reservations/{{reservation_id}}"
+method: GET
+headers:
+  - key: Authorization
+    value: "Bearer {{player_token}}"
+order: 4000

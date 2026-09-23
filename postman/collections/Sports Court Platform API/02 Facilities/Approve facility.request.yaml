@@ -1,0 +1,7 @@
+$kind: http-request
+url: "{{base_url}}/facilities/{{facility_id}}/approve"
+method: PUT
+headers:
+  - key: Authorization
+    value: "Bearer {{admin_token}}"
+order: 3000

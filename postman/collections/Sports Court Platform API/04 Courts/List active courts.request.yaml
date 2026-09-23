@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{base_url}}/courts"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Active courts listed', () => pm.expect(pm.response.code).to.eql(200));
+      if (pm.response.code === 200 && pm.response.json().data.length > 0) {
+        const sportId = String(pm.collectionVariables.get('sport_id'));
+        const matchingCourt = pm.response.json().data.find((court) =>
+          String(court.sport_id) === sportId &&
+          String(court.facility_id) === String(pm.collectionVariables.get('facility_id'))
+        );
+        if (matchingCourt) {
+          pm.collectionVariables.set('court_id', matchingCourt.id);
+        }
+      }
+order: 2000

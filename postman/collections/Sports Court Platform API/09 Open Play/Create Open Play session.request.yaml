@@ -1,0 +1,30 @@
+$kind: http-request
+url: "{{base_url}}/open-play"
+method: POST
+headers:
+  - key: Authorization
+    value: "Bearer {{player_token}}"
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "facility_id": {{facility_id}},
+      "sport_id": {{sport_id}},
+      "title": "Postman Open Play session",
+      "description": "Open Play lifecycle test",
+      "session_date": "{{open_play_date}}",
+      "start_time": "18:00:00",
+      "end_time": "20:00:00",
+      "max_players": 4,
+      "court_ids": [{{court_id}}]
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Open Play session created', () => pm.expect(pm.response.code).to.eql(201));
+      if (pm.response.code === 201) {
+        pm.collectionVariables.set('open_play_session_id', pm.response.json().data.id);
+      }
+order: 1200

@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{base_url}}/open-play/{{open_play_session_id}}/terminate"
+method: POST
+headers:
+  Authorization: Bearer {{owner_token}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Open Play termination endpoint responds', () => pm.expect(pm.response.code).to.eql(200));
+order: 2000

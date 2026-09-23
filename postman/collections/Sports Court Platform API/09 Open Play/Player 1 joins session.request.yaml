@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{base_url}}/open-play/{{open_play_session_id}}/join"
+method: POST
+headers:
+  Authorization: Bearer {{player_token}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Player 1 joined Open Play', () => pm.expect(pm.response.code).to.eql(201));
+order: 1250

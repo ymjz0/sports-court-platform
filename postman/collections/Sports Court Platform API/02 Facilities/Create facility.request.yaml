@@ -1,0 +1,35 @@
+$kind: http-request
+url: "{{base_url}}/facilities"
+method: POST
+headers:
+  - key: Authorization
+    value: "Bearer {{owner_token}}"
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Postman Test Facility",
+      "description": "A test sports facility with outdoor courts.",
+      "address": "1 Test Street",
+      "city": "Iloilo City",
+      "latitude": 10.7202,
+      "longitude": 122.5621,
+      "contact_number": "+63 900 000 0000",
+      "email": "facility@example.com"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Facility created', () => pm.expect(pm.response.code).to.eql(201));
+      if (pm.response.code === 201) {
+        const json = pm.response.json();
+        pm.expect(json.success).to.eql(true);
+        pm.expect(json.data).to.be.an('object');
+        pm.expect(json.data.name).to.eql('Postman Test Facility');
+        pm.expect(json.data.address).to.eql('1 Test Street');
+        pm.expect(json.data.city).to.eql('Iloilo City');
+        pm.collectionVariables.set('facility_id', json.data.id);
+      }
+order: 1000

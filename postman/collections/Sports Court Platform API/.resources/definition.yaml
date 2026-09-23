@@ -1,0 +1,21 @@
+$kind: collection
+description: Sports Court Platform API. Run folders in order for the complete reservation and QR check-in flow.
+variables:
+  base_url: http://localhost:5000/api
+  facility_id: ""
+  court_id: ""
+  sport_id: "1"
+  player_email: ""
+  player_password: ""
+  owner_email: ""
+  owner_password: ""
+  admin_email: ""
+  admin_password: ""
+  player_token: ""
+  owner_token: ""
+  admin_token: ""
+  reservation_id: ""
+  pending_reservation_id: ""
+  qr_token: ""
+  test_date: 2026-09-25
+  conflict_date: 2026-09-26

@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{base_url}}/operating-hours/facility/{{facility_id}}"
+method: GET
+order: 3000

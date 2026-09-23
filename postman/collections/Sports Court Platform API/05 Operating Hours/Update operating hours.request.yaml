@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{base_url}}/operating-hours/facility/{{facility_id}}/day/1"
+method: PUT
+headers:
+  - key: Authorization
+    value: "Bearer {{owner_token}}"
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "open_time": "09:00:00",
+      "close_time": "21:00:00",
+      "status": "open"
+    }
+order: 2000

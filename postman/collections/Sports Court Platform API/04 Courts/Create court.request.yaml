@@ -1,0 +1,27 @@
+$kind: http-request
+url: "{{base_url}}/courts"
+method: POST
+headers:
+  - key: Authorization
+    value: "Bearer {{owner_token}}"
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "facility_id": {{facility_id}},
+      "sport_id": {{sport_id}},
+      "name": "Basketball Court {{court_number}}",
+      "description": "Full-size basketball court.",
+      "hourly_rate": 500,
+      "capacity": 10
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Court created', () => pm.expect(pm.response.code).to.eql(201));
+      if (pm.response.code === 201) {
+        pm.collectionVariables.set('court_id', pm.response.json().court_id);
+      }
+order: 1000

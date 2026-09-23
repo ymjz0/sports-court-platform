@@ -1,0 +1,6 @@
+$kind: http-request
+url: "{{base_url}}/reservations/pending"
+method: GET
+headers:
+  Authorization: Bearer {{owner_token}}
+order: 2000

@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{base_url}}/operating-hours/"
+method: POST
+headers:
+  - key: Authorization
+    value: "Bearer {{owner_token}}"
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "facility_id": {{facility_id}},
+      "day_of_week": 1,
+      "open_time": "08:00:00",
+      "close_time": "22:00:00",
+      "status": "open"
+    }
+order: 1000

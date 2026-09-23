@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{base_url}}/reservations/"
+method: POST
+headers:
+  - key: Authorization
+    value: "Bearer {{player_token}}"
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "court_id": {{court_id}},
+      "reservation_date": "{{test_date}}",
+      "start_time": "10:30:00",
+      "end_time": "11:30:00",
+      "purpose": "Duplicate reservation test",
+      "number_of_players": 1
+    }
+order: 4000

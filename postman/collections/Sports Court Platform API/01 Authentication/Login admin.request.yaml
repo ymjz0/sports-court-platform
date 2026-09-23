@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{base_url}}/auth/login"
+method: POST
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "{{admin_email}}",
+      "password": "{{admin_password}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Admin login succeeds', () => pm.expect(pm.response.code).to.eql(200));
+      if (pm.response.code === 200) {
+        pm.collectionVariables.set('admin_token', pm.response.json().token);
+      }
+order: 138

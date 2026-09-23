@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{base_url}}/reservations/{{reservation_id}}/match-end"
+method: POST
+headers:
+  Authorization: Bearer {{player2_token}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Private match is ready for score', () => {
+        pm.expect(pm.response.code).to.eql(200);
+        pm.expect(pm.response.json().data.score_submission_ready).to.eql(true);
+      });
+order: 3800

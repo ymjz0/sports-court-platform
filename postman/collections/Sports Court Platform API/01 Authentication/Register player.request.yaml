@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{base_url}}/auth/register"
+method: POST
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "first_name": "Test",
+      "last_name": "Player",
+      "email": "{{player_email}}",
+      "password": "{{player_password}}",
+      "role": "player"
+    }
+order: 1478

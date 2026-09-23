@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{base_url}}/reservations/{{reservation_id}}/confirm-score"
+method: POST
+headers:
+  Authorization: Bearer {{player2_token}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Private score confirmed', () => {
+        pm.expect(pm.response.code).to.eql(200);
+        pm.expect(pm.response.json().data.status).to.eql('confirmed');
+      });
+order: 4000

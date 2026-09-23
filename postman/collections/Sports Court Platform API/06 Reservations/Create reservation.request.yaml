@@ -1,0 +1,27 @@
+$kind: http-request
+url: "{{base_url}}/reservations/"
+method: POST
+headers:
+  - key: Authorization
+    value: "Bearer {{player_token}}"
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "court_id": {{court_id}},
+      "reservation_date": "{{test_date}}",
+      "start_time": "10:00:00",
+      "end_time": "11:00:00",
+      "purpose": "Postman flow",
+      "number_of_players": 1
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Reservation created', () => pm.expect(pm.response.code).to.eql(201));
+      if (pm.response.code === 201) {
+        pm.collectionVariables.set('reservation_id', pm.response.json().reservation_id);
+      }
+order: 1000

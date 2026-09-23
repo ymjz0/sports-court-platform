@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{base_url}}/auth/login"
+method: POST
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "{{player_email}}",
+      "password": "{{player_password}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Player login succeeds', () => pm.expect(pm.response.code).to.eql(200));
+      if (pm.response.code === 200) {
+        pm.collectionVariables.set('player_token', pm.response.json().token);
+      }
+order: 4000

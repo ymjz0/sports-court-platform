@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{base_url}}/reservations/{{reservation_id}}/match-end"
+method: POST
+headers:
+  Authorization: Bearer {{player_token}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Private match end recorded', () => pm.expect(pm.response.code).to.eql(200));
+      if (pm.response.code === 200) {
+        pm.collectionVariables.set('reservation_match_id', pm.response.json().data.match_id);
+      }
+order: 3700

@@ -1,0 +1,7 @@
+$kind: http-request
+url: "{{base_url}}/facilities/{{facility_id}}"
+method: DELETE
+headers:
+  - key: Authorization
+    value: "Bearer {{owner_token}}"
+order: 6000

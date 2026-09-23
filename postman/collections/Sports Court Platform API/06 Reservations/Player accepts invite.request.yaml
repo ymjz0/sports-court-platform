@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{base_url}}/reservations/{{reservation_id}}/invite/respond"
+method: POST
+headers:
+  - key: Authorization
+    value: "Bearer {{player2_token}}"
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "status": "accepted"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Reservation invite accepted', () => pm.expect(pm.response.code).to.eql(200));
+order: 3600

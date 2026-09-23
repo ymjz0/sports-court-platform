@@ -1,0 +1,11 @@
+$kind: http-request
+url: "{{base_url}}/facilities"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Active facilities listed', () => pm.expect(pm.response.code).to.eql(200));
+      if (pm.response.code === 200 && pm.response.json().data.length > 0) {
+        pm.collectionVariables.set('facility_id', pm.response.json().data[0].id);
+      }
+order: 2000

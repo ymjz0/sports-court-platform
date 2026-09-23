@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{base_url}}/facilities/{{facility_id}}"
+method: GET
+headers:
+  - key: Authorization
+    value: "Bearer {{owner_token}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Facility fetched', () => pm.expect(pm.response.code).to.eql(200));
+      if (pm.response.code === 200) {
+        const json = pm.response.json();
+        pm.expect(json.success).to.eql(true);
+        pm.expect(json.data).to.be.an('object');
+        pm.expect(json.data.id).to.eql(Number(pm.collectionVariables.get('facility_id')));
+        pm.expect(json.data.name).to.eql('Postman Test Facility');
+        pm.expect(json.data.address).to.eql('1 Test Street');
+        pm.expect(json.data.city).to.eql('Iloilo City');
+      }
+order: 2000

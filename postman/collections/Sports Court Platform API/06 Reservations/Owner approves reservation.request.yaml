@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{base_url}}/reservations/{{reservation_id}}/approve"
+method: PUT
+headers:
+  Authorization: Bearer {{owner_token}}
+scripts:
+  - type: afterResponse
+    code: pm.test('Reservation approved', () =>
+      pm.expect(pm.response.code).to.eql(200));
+order: 3000

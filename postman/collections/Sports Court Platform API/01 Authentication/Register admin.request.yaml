@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{base_url}}/auth/register"
+method: POST
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "first_name": "Test",
+      "last_name": "Admin",
+      "email": "{{admin_email}}",
+      "password": "{{admin_password}}",
+      "role": "admin"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Public admin registration is blocked', () => pm.expect(pm.response.code).to.eql(403));
+order: 129

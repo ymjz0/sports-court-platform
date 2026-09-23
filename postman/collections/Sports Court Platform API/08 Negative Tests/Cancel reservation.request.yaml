@@ -1,0 +1,7 @@
+$kind: http-request
+url: "{{base_url}}/reservations/{{reservation_id}}/cancel"
+method: PUT
+headers:
+  - key: Authorization
+    value: "Bearer {{player_token}}"
+order: 7000
