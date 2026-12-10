@@ -3,13 +3,21 @@ const path = require('path');
 const mysql = require('mysql2/promise');
 const bcrypt = require('bcryptjs');
 
-const passwordHash = bcrypt.hashSync('password123', 10);
+require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
+
+if (process.env.NODE_ENV === 'production') {
+  console.error('Refusing to drop and reseed the database in production.');
+  process.exit(1);
+}
+
+const seedPassword = process.env.SEED_DEFAULT_PASSWORD || 'password123';
+const passwordHash = bcrypt.hashSync(seedPassword, 10);
 
 (async () => {
   const pool = mysql.createPool({
-    host: 'localhost',
-    user: 'root',
-    password: 'sabidalas',
+    host: process.env.DB_HOST || 'localhost',
+    user: process.env.DB_USER || 'root',
+    password: process.env.DB_PASSWORD || '',
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0,
@@ -36,19 +44,21 @@ const passwordHash = bcrypt.hashSync('password123', 10);
       INSERT INTO sports (id, name, description, status) VALUES
         (1, 'Basketball', 'Indoor and outdoor basketball sessions', 'active'),
         (2, 'Tennis', 'Singles and doubles tennis courts', 'active'),
-        (3, 'Badminton', 'Indoor badminton court bookings', 'active');
+        (3, 'Badminton', 'Indoor badminton court bookings', 'active'),
+        (4, 'Pickleball', 'Fast-paced pickleball sessions for singles and doubles play', 'active'),
+        (5, 'Volleyball', 'Indoor team volleyball sessions and match play', 'active');
 
       INSERT INTO users (id, first_name, last_name, email, password, phone, role, status) VALUES
-        (1, 'Owner', 'One', 'owner1@example.com', '${passwordHash}', '+6321000001', 'owner', 'active'),
-        (2, 'Player', 'Alpha', 'player1@example.com', '${passwordHash}', '+6391000001', 'player', 'active'),
-        (3, 'Player', 'Bravo', 'player2@example.com', '${passwordHash}', '+6391000002', 'player', 'active'),
-        (4, 'Player', 'Charlie', 'player3@example.com', '${passwordHash}', '+6391000003', 'player', 'active'),
-        (5, 'Player', 'Delta', 'player4@example.com', '${passwordHash}', '+6391000004', 'player', 'active'),
-        (6, 'Admin', 'System', 'admin@example.com', '${passwordHash}', '+6329000001', 'admin', 'active');
+        (1, 'Admin', 'System', 'admin@sportscourt.com', '${passwordHash}', '+6329000001', 'admin', 'active'),
+        (2, 'Owner', 'Secillano', 'secillano@gmail.com', '${passwordHash}', '+6321000001', 'owner', 'active'),
+        (3, 'Owner', 'Sabidalas', 'sabidalas@gmail.com', '${passwordHash}', '+6321000002', 'owner', 'active'),
+        (4, 'Player', 'Alpha', 'player1@example.com', '${passwordHash}', '+6391000001', 'player', 'active'),
+        (5, 'Player', 'Bravo', 'player2@example.com', '${passwordHash}', '+6391000002', 'player', 'active'),
+        (6, 'Player', 'Charlie', 'player3@example.com', '${passwordHash}', '+6391000003', 'player', 'active'),
 
       INSERT INTO facilities (id, owner_id, name, description, address, city, latitude, longitude, contact_number, email, status) VALUES
-        (1, 1, 'Skyline Courts', 'Premium sports facility with indoor and outdoor play zones.', '123 Main Street', 'Manila', 14.5995, 120.9842, '+6321000002', 'skyline@example.com', 'active'),
-        (2, 1, 'CourtSide Arena', 'Multi-sport venue for tennis and badminton bookings.', '88 Rizal Ave', 'Quezon City', 14.6760, 121.0437, '+6321000003', 'courtside@example.com', 'active');
+        (1, 1, 'Skyline Courts', 'Premium sports facility with indoor and outdoor play zones.', '123 Diversion Road', 'Iloilo City', 10.7202, 122.5621, '+6321000002', 'skyline@example.com', 'active'),
+        (2, 1, 'CourtSide Arena', 'Multi-sport venue for tennis and badminton bookings.', '88 Rizal Street', 'Roxas City', 11.5853, 122.7511, '+6321000003', 'courtside@example.com', 'active');
 
       INSERT INTO courts (id, facility_id, sport_id, name, description, hourly_rate, capacity, status) VALUES
         (1, 1, 1, 'Court A', 'Full-size indoor basketball court', 900.00, 4, 'active'),
@@ -83,8 +93,6 @@ const passwordHash = bcrypt.hashSync('password123', 10);
         (3, 20, 11, 9, 338),
         (4, 18, 9, 9, 301),
         (5, 14, 6, 8, 224);
-
-      INSERT INTO facility_staff (facility_id, user_id, status) VALUES (1, 1, 'active'), (2, 1, 'active');
 
       INSERT INTO reservations (id, user_id, court_id, reservation_date, start_time, end_time, purpose, number_of_players, status, notes, approved_by, approved_at) VALUES
         (1, 2, 1, '2026-09-20', '18:00:00', '20:00:00', 'Private basketball session', 2, 'approved', 'Host wants a quick practice match.', 1, '2026-09-18 10:00:00');

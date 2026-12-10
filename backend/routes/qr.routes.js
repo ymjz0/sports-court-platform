@@ -3,7 +3,8 @@ const express = require("express");
 const {
 	generateReservationQR,
 	verifyReservationQR,
-	revokeReservationQR
+	revokeReservationQR,
+	getCheckInStatus
 } = require("../controllers/qr.controller");
 const {
 	authenticate,
@@ -25,6 +26,13 @@ router.put(
 	authenticate,
 	authorizeRoles("owner", "admin"),
 	revokeReservationQR
+);
+
+// Player check-in status (for notification polling)
+router.get(
+	"/check-in-status",
+	authenticate,
+	getCheckInStatus
 );
 
 // Verify QR and record check-in

@@ -9,10 +9,65 @@ CREATE TABLE users (
 	email VARCHAR(255) NOT NULL UNIQUE,
 	password VARCHAR(255) NOT NULL,
 	phone VARCHAR(30),
-	role ENUM('player', 'owner', 'staff', 'admin') NOT NULL DEFAULT 'player',
-	status ENUM('active', 'inactive', 'suspended') NOT NULL DEFAULT 'active',
+	avatar_url LONGTEXT,
+	role ENUM('player', 'owner', 'admin') NOT NULL DEFAULT 'player',
+	status ENUM('active', 'inactive', 'suspended', 'pending', 'rejected') NOT NULL DEFAULT 'active',
 	created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 	updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE owner_verification_requests (
+	id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+	user_id INT UNSIGNED NULL UNIQUE,
+	email VARCHAR(255) NOT NULL UNIQUE,
+	first_name VARCHAR(100) NOT NULL,
+	last_name VARCHAR(100) NOT NULL,
+	password_hash VARCHAR(255) NOT NULL,
+	verification_code_hash CHAR(64) NULL,
+	code_expires_at DATETIME NULL,
+	code_sent_at DATETIME NULL,
+	failed_attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+	status ENUM('awaiting_email', 'pending_review') NOT NULL DEFAULT 'awaiting_email',
+	id_type VARCHAR(50) NULL,
+	proof_document_name VARCHAR(255) NULL,
+	proof_document_type VARCHAR(100) NULL,
+	proof_document_data MEDIUMBLOB NULL,
+	owner_photo_name VARCHAR(255) NULL,
+	owner_photo_type VARCHAR(100) NULL,
+	owner_photo_data MEDIUMBLOB NULL,
+	created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+	updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+	INDEX idx_owner_verification_status (status),
+	CONSTRAINT fk_owner_verification_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL ON UPDATE CASCADE
+);
+
+CREATE TABLE owner_verification_documents (
+	id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+	request_id INT UNSIGNED NOT NULL,
+	doc_key VARCHAR(30) NOT NULL,
+	file_name VARCHAR(255) NOT NULL,
+	file_type VARCHAR(100) NOT NULL,
+	file_data MEDIUMBLOB NOT NULL,
+	created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+	UNIQUE KEY uq_owner_verification_document (request_id, doc_key),
+	CONSTRAINT fk_owner_verification_document_request FOREIGN KEY (request_id) REFERENCES owner_verification_requests(id) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- Temporary holding table for unverified player registrations.
+-- Records are deleted once the user verifies their email and their account is created.
+CREATE TABLE IF NOT EXISTS player_verification_pending (
+	id                     INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+	email                  VARCHAR(255) NOT NULL UNIQUE,
+	first_name             VARCHAR(100) NOT NULL,
+	last_name              VARCHAR(100) NOT NULL,
+	password_hash          VARCHAR(255) NOT NULL,
+	verification_code_hash VARCHAR(64)  NOT NULL,
+	code_expires_at        DATETIME     NOT NULL,
+	code_sent_at           DATETIME     NOT NULL,
+	failed_attempts        TINYINT UNSIGNED NOT NULL DEFAULT 0,
+	created_at             TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+	updated_at             TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+	INDEX idx_pvp_email (email)
 );
 
 CREATE TABLE sports (
@@ -59,20 +114,12 @@ CREATE TABLE facilities (
 	contact_number VARCHAR(30),
 	email VARCHAR(255),
 	status ENUM('pending', 'active', 'inactive', 'rejected') NOT NULL DEFAULT 'pending',
+	proof_document_name VARCHAR(255) NULL,
+	proof_document_type VARCHAR(100) NULL,
+	proof_document_data MEDIUMBLOB NULL,
 	created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 	updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 	CONSTRAINT fk_facility_owner FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE RESTRICT ON UPDATE CASCADE
-);
-
-CREATE TABLE facility_staff (
-	id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-	facility_id INT UNSIGNED NOT NULL,
-	user_id INT UNSIGNED NOT NULL,
-	assigned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-	status ENUM('active', 'inactive') NOT NULL DEFAULT 'active',
-	UNIQUE KEY unique_facility_staff (facility_id, user_id),
-	CONSTRAINT fk_staff_facility FOREIGN KEY (facility_id) REFERENCES facilities(id) ON DELETE CASCADE ON UPDATE CASCADE,
-	CONSTRAINT fk_staff_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE ON UPDATE CASCADE
 );
 
 CREATE TABLE courts (
@@ -83,11 +130,28 @@ CREATE TABLE courts (
 	description TEXT,
 	hourly_rate DECIMAL(10,2) NOT NULL DEFAULT 0.00,
 	capacity INT UNSIGNED,
-	status ENUM('active', 'inactive', 'maintenance') NOT NULL DEFAULT 'active',
+	status ENUM('active', 'inactive', 'maintenance', 'pending', 'rejected') NOT NULL DEFAULT 'active',
 	created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 	updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 	CONSTRAINT fk_court_facility FOREIGN KEY (facility_id) REFERENCES facilities(id) ON DELETE CASCADE ON UPDATE CASCADE,
 	CONSTRAINT fk_court_sport FOREIGN KEY (sport_id) REFERENCES sports(id) ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+CREATE TABLE deletion_requests (
+	id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+	entity_type ENUM('facility', 'court') NOT NULL,
+	entity_id INT UNSIGNED NOT NULL,
+	requested_by INT UNSIGNED NOT NULL,
+	reason VARCHAR(500) NOT NULL,
+	status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
+	admin_note VARCHAR(500) NULL,
+	reviewed_by INT UNSIGNED NULL,
+	reviewed_at DATETIME NULL,
+	created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+	INDEX idx_deletion_request_entity (entity_type, entity_id, status),
+	INDEX idx_deletion_request_status (status, created_at),
+	CONSTRAINT fk_deletion_request_requester FOREIGN KEY (requested_by) REFERENCES users(id) ON DELETE CASCADE ON UPDATE CASCADE,
+	CONSTRAINT fk_deletion_request_reviewer FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL ON UPDATE CASCADE
 );
 
 CREATE TABLE operating_hours (
@@ -104,11 +168,13 @@ CREATE TABLE operating_hours (
 CREATE TABLE facility_closures (
 	id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
 	facility_id INT UNSIGNED NOT NULL,
+	court_id INT UNSIGNED NULL,
 	closure_date DATE NOT NULL,
 	reason VARCHAR(255),
 	created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 	CONSTRAINT fk_facility_closure_facility FOREIGN KEY (facility_id) REFERENCES facilities(id) ON DELETE CASCADE ON UPDATE CASCADE,
-	UNIQUE KEY unique_facility_closure_date (facility_id, closure_date)
+	CONSTRAINT fk_facility_closure_court FOREIGN KEY (court_id) REFERENCES courts(id) ON DELETE CASCADE ON UPDATE CASCADE,
+	INDEX idx_facility_closures_lookup (facility_id, court_id, closure_date)
 );
 
 CREATE TABLE closures (
@@ -147,6 +213,22 @@ CREATE TABLE reservations (
 	CONSTRAINT fk_reservation_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT ON UPDATE CASCADE,
 	CONSTRAINT fk_reservation_court FOREIGN KEY (court_id) REFERENCES courts(id) ON DELETE RESTRICT ON UPDATE CASCADE,
 	CONSTRAINT fk_reservation_approver FOREIGN KEY (approved_by) REFERENCES users(id) ON DELETE SET NULL ON UPDATE CASCADE
+);
+
+CREATE TABLE facility_reviews (
+	id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+	facility_id INT UNSIGNED NOT NULL,
+	reservation_id INT UNSIGNED NOT NULL,
+	player_id INT UNSIGNED NOT NULL,
+	rating TINYINT NOT NULL,
+	review TEXT NULL,
+	created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+	updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+	CONSTRAINT fk_review_facility FOREIGN KEY (facility_id) REFERENCES facilities(id) ON DELETE CASCADE,
+	CONSTRAINT fk_review_reservation FOREIGN KEY (reservation_id) REFERENCES reservations(id) ON DELETE CASCADE,
+	CONSTRAINT fk_review_player FOREIGN KEY (player_id) REFERENCES users(id) ON DELETE CASCADE,
+	CONSTRAINT uq_review_reservation_player UNIQUE (reservation_id, player_id),
+	CONSTRAINT chk_review_rating CHECK (rating BETWEEN 1 AND 5)
 );
 
 CREATE TABLE reservation_players (
@@ -194,7 +276,7 @@ CREATE TABLE reservation_matches (
 	notes TEXT,
 	created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 	updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-	UNIQUE KEY unique_reservation_match_session (reservation_id),
+	INDEX idx_reservation_match_session (reservation_id),
 	CONSTRAINT fk_reservation_match_reservation FOREIGN KEY (reservation_id) REFERENCES reservations(id) ON DELETE CASCADE ON UPDATE CASCADE,
 	CONSTRAINT fk_reservation_match_host FOREIGN KEY (host_user_id) REFERENCES users(id) ON DELETE RESTRICT ON UPDATE CASCADE,
 	CONSTRAINT fk_reservation_match_guest FOREIGN KEY (guest_user_id) REFERENCES users(id) ON DELETE RESTRICT ON UPDATE CASCADE,
@@ -331,35 +413,15 @@ CREATE TABLE qr_codes (
 
 CREATE TABLE check_ins (
 	id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-	reservation_id INT UNSIGNED NOT NULL UNIQUE,
+	reservation_id INT UNSIGNED NOT NULL,
+	user_id INT UNSIGNED NULL,
 	verified_by INT UNSIGNED NOT NULL,
 	checked_in_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 	status ENUM('verified', 'rejected') NOT NULL DEFAULT 'verified',
 	notes TEXT,
+	INDEX idx_checkin_reservation (reservation_id),
+	UNIQUE KEY unique_checkin_reservation_user (reservation_id, user_id),
 	CONSTRAINT fk_checkin_reservation FOREIGN KEY (reservation_id) REFERENCES reservations(id) ON DELETE CASCADE ON UPDATE CASCADE,
+	CONSTRAINT fk_checkin_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE ON UPDATE CASCADE,
 	CONSTRAINT fk_checkin_verifier FOREIGN KEY (verified_by) REFERENCES users(id) ON DELETE RESTRICT ON UPDATE CASCADE
-);
-
-CREATE TABLE notifications (
-	id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-	user_id INT UNSIGNED NOT NULL,
-	reservation_id INT UNSIGNED NULL,
-	title VARCHAR(150) NOT NULL,
-	message TEXT NOT NULL,
-	type VARCHAR(50),
-	is_read BOOLEAN NOT NULL DEFAULT FALSE,
-	created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-	CONSTRAINT fk_notification_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE ON UPDATE CASCADE,
-	CONSTRAINT fk_notification_reservation FOREIGN KEY (reservation_id) REFERENCES reservations(id) ON DELETE SET NULL ON UPDATE CASCADE
-);
-
-CREATE TABLE audit_logs (
-	id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-	user_id INT UNSIGNED NULL,
-	action VARCHAR(100) NOT NULL,
-	table_name VARCHAR(100),
-	record_id INT UNSIGNED,
-	description TEXT,
-	created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-	CONSTRAINT fk_audit_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL ON UPDATE CASCADE
 );

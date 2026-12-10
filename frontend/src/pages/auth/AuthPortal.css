@@ -1,0 +1,214 @@
+/* ==========================================================================
+   AUTH PORTAL — Unified Dark + Lime Theme
+   Applies to Player Login/Register, Owner Register, Admin Login
+   ========================================================================== */
+
+.auth-portal.auth-page,
+.auth-portal.register-page,
+.auth-portal.owner-auth-page,
+.auth-portal.admin-login-page {
+    background: var(--bg-canvas, #0e1016);
+    color: var(--text-primary, #e8eaf0);
+    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    min-height: 100vh;
+}
+
+.auth-portal .auth-container,
+.auth-portal .register-container,
+.auth-portal .owner-register-container,
+.auth-portal .admin-login-container {
+    border: 1px solid var(--border-subtle, #2a2f3f);
+    border-radius: var(--radius-lg, 14px);
+    background: var(--bg-surface, #181b24);
+    box-shadow: var(--shadow-card, 0 16px 48px rgba(0, 0, 0, 0.45));
+    color: var(--text-primary, #e8eaf0);
+}
+
+.auth-portal .auth-container {
+    max-width: 980px;
+}
+
+.auth-portal .register-container,
+.auth-portal .owner-register-container,
+.auth-portal .admin-login-container {
+    max-width: 980px;
+}
+
+.auth-portal .auth-title,
+.auth-portal .register-title,
+.auth-portal .owner-register-title,
+.auth-portal .admin-login-title {
+    color: var(--text-heading, #ffffff);
+    font-weight: 800;
+}
+
+.auth-portal .auth-subtitle,
+.auth-portal .register-subtitle,
+.auth-portal .owner-register-subtitle,
+.auth-portal .admin-login-subtitle {
+    color: var(--text-secondary, #9ca3b0);
+}
+
+.auth-portal .input-field,
+.auth-portal .register-input-field,
+.auth-portal .owner-register-input,
+.auth-portal .admin-login-input {
+    border: 1px solid var(--border-subtle, #2a2f3f);
+    border-radius: var(--radius-sm, 8px);
+    background: var(--bg-surface-soft, #1e2130);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.auth-portal .input-field:focus-within,
+.auth-portal .register-input-field:focus-within,
+.auth-portal .owner-register-input:focus-within,
+.auth-portal .admin-login-input:focus-within {
+    border-color: var(--color-lime, #b5e32d);
+    background: var(--bg-surface-soft, #1e2130);
+    box-shadow: 0 0 0 3px var(--color-lime-soft, rgba(181, 227, 45, 0.15));
+}
+
+.auth-portal .input-field input,
+.auth-portal .register-input-field input,
+.auth-portal .owner-register-input input,
+.auth-portal .admin-login-input input,
+.auth-portal select {
+    color: var(--text-primary, #e8eaf0) !important;
+    background: transparent;
+}
+
+.auth-portal .input-field input::placeholder,
+.auth-portal .register-input-field input::placeholder,
+.auth-portal .owner-register-input input::placeholder,
+.auth-portal .admin-login-input input::placeholder {
+    color: var(--text-muted, #6b7385);
+}
+
+.auth-portal .input-icon,
+.auth-portal .register-input-field span,
+.auth-portal .owner-register-input span,
+.auth-portal .admin-login-input-icon {
+    color: var(--text-secondary, #9ca3b0);
+}
+
+.auth-portal .auth-btn,
+.auth-portal .register-button,
+.auth-portal .owner-register-btn,
+.auth-portal .admin-login-btn {
+    border: 0;
+    border-radius: var(--radius-sm, 8px);
+    background: var(--color-lime, #b5e32d);
+    color: var(--color-lime-contrast, #0e1016);
+    text-transform: none;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.auth-portal .auth-btn:hover:not(:disabled),
+.auth-portal .register-button:hover:not(:disabled),
+.auth-portal .owner-register-btn:hover:not(:disabled),
+.auth-portal .admin-login-btn:hover:not(:disabled) {
+    background: var(--color-lime-hover, #c4ee42);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.auth-portal .transparent-btn,
+.auth-portal .signin-button,
+.auth-portal .owner-panel-login-btn {
+    border-radius: var(--radius-sm, 8px);
+    border: 1.5px solid var(--color-lime, #b5e32d);
+    background: transparent;
+    color: var(--color-lime, #b5e32d);
+    font-weight: 700;
+}
+
+.auth-portal .transparent-btn:hover,
+.auth-portal .signin-button:hover,
+.auth-portal .owner-panel-login-btn:hover {
+    background: var(--color-lime-soft, rgba(181, 227, 45, 0.12));
+    color: var(--color-lime, #b5e32d);
+}
+
+/* Fix: when auth-btn and transparent-btn are BOTH on the same element,
+   the auth-btn:hover:not(:disabled) rule (specificity 0-4-0) wins and
+   turns background lime — making lime text invisible. Override it here. */
+.auth-portal .auth-btn.transparent-btn:hover:not(:disabled),
+.auth-portal .auth-btn.signin-button:hover:not(:disabled) {
+    background: rgba(181, 227, 45, 0.15);
+    color: var(--color-lime, #b5e32d);
+    border: 1.5px solid var(--color-lime, #b5e32d);
+    box-shadow: 0 0 0 3px rgba(181, 227, 45, 0.12);
+    transform: none;
+}
+
+.auth-portal .error-message,
+.auth-portal .register-message.register-error,
+.auth-portal .owner-register-error,
+.auth-portal .admin-login-error {
+    border: 1px solid var(--status-rejected-border, #7f1d1d);
+    border-radius: var(--radius-sm, 8px);
+    background: var(--status-rejected-bg, #1a0f0f);
+    color: var(--status-rejected-text, #f87171);
+    line-height: 1.5;
+}
+
+.auth-portal .success-message,
+.auth-portal .register-message.register-success,
+.auth-portal .owner-register-success {
+    border: 1px solid var(--status-approved-border, #14532d);
+    border-radius: var(--radius-sm, 8px);
+    background: var(--status-approved-bg, #0d2016);
+    color: var(--status-approved-text, #4ade80);
+    line-height: 1.5;
+}
+
+.auth-portal .auth-container::before,
+.auth-portal .register-panel,
+.auth-portal .owner-register-panel,
+.auth-portal .admin-login-panel {
+    background: var(--bg-sidebar, #090b10);
+    border-right: 1px solid var(--border-subtle, #2a2f3f);
+}
+
+.auth-portal .panel,
+.auth-portal .register-panel,
+.auth-portal .owner-register-panel,
+.auth-portal .admin-login-panel {
+    color: var(--text-primary, #e8eaf0);
+}
+
+.auth-portal .panel p,
+.auth-portal .register-panel-text,
+.auth-portal .owner-register-panel p,
+.auth-portal .admin-login-panel p {
+    color: var(--text-secondary, #9ca3b0);
+}
+
+.auth-portal .owner-register-file-field {
+    border: 1px dashed var(--border-subtle, #2a2f3f);
+    border-radius: var(--radius-sm, 8px);
+    background: var(--bg-surface-soft, #1e2130);
+    color: var(--text-secondary, #9ca3b0);
+}
+
+@media (max-width: 870px) {
+    .auth-portal .register-form-section,
+    .auth-portal .owner-register-form-section,
+    .auth-portal .admin-login-form-section {
+        background: var(--bg-surface, #181b24);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .auth-portal *,
+    .auth-portal *::before,
+    .auth-portal *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+    }
+}

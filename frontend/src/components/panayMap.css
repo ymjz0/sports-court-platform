@@ -1,0 +1,344 @@
+/* =====================================================
+   Leaflet maps — Dark + Electric Lime (theme.css variables)
+   Dark basemap, rounded bordered container, grouped zoom
+   buttons, card-like popups and dot markers.
+   ===================================================== */
+
+.mapcn-map {
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--bg-surface-soft);
+    box-shadow: var(--shadow-card);
+    font-family: inherit;
+}
+
+/* ---------- Floating place search ---------- */
+
+.mapcn-search {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 1000;
+    width: min(360px, calc(100% - 20px));
+    font-family: inherit;
+}
+
+.mapcn-search-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px;
+    height: 40px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    background: var(--bg-surface);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+    transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.mapcn-search-box:focus-within {
+    border-color: var(--border-focus);
+    box-shadow: 0 0 0 3px var(--color-lime-soft), 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+
+.mapcn-search-icon {
+    flex: none;
+    color: var(--text-secondary);
+}
+
+.mapcn-search-box input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 13.5px;
+}
+
+.mapcn-search-box input::placeholder {
+    color: var(--text-muted);
+}
+
+.mapcn-search-spinner {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--border-strong);
+    border-top-color: var(--color-lime);
+    border-radius: 50%;
+    animation: mapcn-spin 0.7s linear infinite;
+}
+
+@keyframes mapcn-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.mapcn-search-clear {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 18px;
+    line-height: 22px;
+    cursor: pointer;
+}
+
+.mapcn-search-clear:hover {
+    background: var(--bg-surface-hover);
+    color: var(--text-heading);
+}
+
+.mapcn-search-results {
+    margin: 6px 0 0;
+    padding: 4px;
+    max-height: 250px;
+    overflow-y: auto;
+    list-style: none;
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-elevated);
+}
+
+.mapcn-search-option {
+    display: grid;
+    gap: 2px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.mapcn-search-option.active,
+.mapcn-search-option:hover {
+    background: var(--color-lime-soft);
+}
+
+.mapcn-search-name {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.mapcn-search-name strong {
+    overflow: hidden;
+    color: var(--text-heading);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mapcn-search-name em {
+    flex: none;
+    color: var(--color-lime);
+    font-size: 10.5px;
+    font-style: normal;
+    font-weight: 600;
+}
+
+.mapcn-search-option small {
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mapcn-search-empty {
+    padding: 10px;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+}
+
+.mapcn-search-note {
+    padding: 6px 10px 4px;
+    color: var(--status-pending-text);
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+/* ---------- Controls ---------- */
+
+/* Invert the OpenStreetMap tiles into a dark basemap that matches the theme. */
+.mapcn-map .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9) saturate(0.55);
+}
+
+.mapcn-map .leaflet-bottom.leaflet-right {
+    margin: 0 10px 10px 0;
+}
+
+.mapcn-map .leaflet-bar {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    background: var(--bg-surface);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+.mapcn-map .leaflet-bar a,
+.mapcn-map .leaflet-bar a:hover {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 0;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font: 400 18px/1 inherit;
+    line-height: 32px;
+    text-indent: 0;
+}
+
+.mapcn-map .leaflet-bar a + a {
+    border-top: 1px solid var(--border-subtle);
+}
+
+.mapcn-map .leaflet-bar a:hover {
+    background: var(--color-lime);
+    color: var(--color-lime-contrast);
+}
+
+.mapcn-map .leaflet-bar a.leaflet-disabled {
+    color: var(--text-disabled);
+    background: var(--bg-surface-soft);
+    cursor: default;
+}
+
+.mapcn-map .mapcn-reset {
+    margin-bottom: 8px;
+}
+
+.mapcn-map .mapcn-reset a {
+    line-height: 1;
+}
+
+.mapcn-map .leaflet-control-attribution {
+    border-radius: 8px 0 0 0;
+    background: rgba(9, 11, 16, 0.8);
+    color: var(--text-secondary);
+    font-size: 10px;
+    backdrop-filter: blur(4px);
+}
+
+.mapcn-map .leaflet-control-attribution a {
+    color: var(--text-secondary);
+}
+
+/* ---------- Markers ---------- */
+
+.mapcn-marker {
+    background: transparent;
+    border: 0;
+}
+
+.mapcn-pin {
+    display: block;
+    overflow: visible;
+    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.55));
+    transform-origin: 50% 100%;
+    transition: transform 0.15s ease;
+}
+
+.mapcn-pin-body {
+    fill: var(--color-lime);
+    stroke: var(--bg-canvas);
+    stroke-width: 1.5;
+}
+
+.mapcn-pin-hole {
+    fill: var(--bg-canvas);
+}
+
+.mapcn-marker:hover .mapcn-pin {
+    transform: scale(1.12);
+}
+
+.mapcn-marker--pending .mapcn-pin-body {
+    fill: var(--status-pending-text);
+}
+
+.mapcn-marker--inactive .mapcn-pin-body {
+    fill: var(--status-rejected-text);
+}
+
+/* ---------- Popups ---------- */
+
+.mapcn-map .leaflet-popup-content-wrapper {
+    padding: 0;
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-elevated);
+}
+
+.mapcn-map .leaflet-popup-content {
+    margin: 12px 14px;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.mapcn-map .leaflet-popup-content h3,
+.mapcn-map .leaflet-popup-content h4 {
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-heading);
+}
+
+.mapcn-map .leaflet-popup-content p {
+    margin: 2px 0;
+    color: var(--text-secondary);
+}
+
+.mapcn-map .leaflet-popup-content button {
+    margin-top: 8px;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--color-lime);
+    color: var(--color-lime-contrast);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.mapcn-map .leaflet-popup-content button:hover {
+    background: var(--color-lime-hover);
+}
+
+.mapcn-map .leaflet-popup-tip {
+    background: var(--bg-surface);
+    box-shadow: none;
+}
+
+.mapcn-map a.leaflet-popup-close-button {
+    top: 6px;
+    right: 6px;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    color: var(--text-secondary);
+    font-size: 16px;
+    line-height: 22px;
+}
+
+.mapcn-map a.leaflet-popup-close-button:hover {
+    background: var(--bg-surface-hover);
+    color: var(--text-heading);
+}

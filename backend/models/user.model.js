@@ -11,7 +11,7 @@ const findUserByEmail = async (email) => {
 
 const findUserById = async (id) => {
     const [rows] = await pool.query(
-        `SELECT id, first_name, last_name, email, phone, role, status
+        `SELECT id, first_name, last_name, email, phone, avatar_url, role, status
          FROM users
          WHERE id = ?
          LIMIT 1`,
@@ -21,12 +21,28 @@ const findUserById = async (id) => {
     return rows[0];
 };
 
-const createUser = async (firstName, lastName, email, password, phone, role = "player") => {
+const createUser = async (
+    firstName,
+    lastName,
+    email,
+    password,
+    phone,
+    role = "player",
+    status = "active"
+) => {
     const [result] = await pool.query(
         `INSERT INTO users
-        (first_name, last_name, email, password, phone, role)
-        VALUES (?, ?, ?, ?, ?, ?)`,
-        [firstName, lastName, email, password, phone, role]
+        (first_name, last_name, email, password, phone, role, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [
+            firstName,
+            lastName,
+            email,
+            password,
+            phone,
+            role,
+            status
+        ]
     );
 
     return result.insertId;

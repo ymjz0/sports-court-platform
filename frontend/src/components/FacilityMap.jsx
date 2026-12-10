@@ -1,58 +1,38 @@
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+import { MapContainer, Marker, Popup } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
-import L from "leaflet";
 
-// Fix Leaflet marker icons when using Vite
-delete L.Icon.Default.prototype._getIconUrl;
+import PanayMapLayers from "./PanayMapLayers";
+import { mapMarkerIcon } from "./mapIcons";
 
-L.Icon.Default.mergeOptions({
-    iconRetinaUrl:
-        "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
-    iconUrl:
-        "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-    shadowUrl:
-        "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png"
-});
+import {
+    PANAY_MAP_PROPS,
+    isWithinPanay
+} from "../services/panay";
 
 const FacilityMap = ({ facilities, onSelectFacility }) => {
-    // Find the first facility that has valid coordinates
-    const firstFacility = facilities.find(
+    // The map only covers Panay, so only facilities located there are plotted
+    const panayFacilities = facilities.filter(
         (facility) =>
             facility.latitude !== null &&
-            facility.longitude !== null
+            facility.longitude !== null &&
+            isWithinPanay(facility.latitude, facility.longitude)
     );
-
-    // Default map position if no facility coordinates exist
-    const center = firstFacility
-        ? [
-              Number(firstFacility.latitude),
-              Number(firstFacility.longitude)
-          ]
-        : [10.3157, 123.8854]; // Cebu City fallback
 
     return (
         <MapContainer
-            center={center}
-            zoom={13}
+            {...PANAY_MAP_PROPS}
+            className="mapcn-map"
             style={{
                 height: "500px",
                 width: "100%"
             }}
         >
-            <TileLayer
-                attribution='&copy; OpenStreetMap contributors'
-                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            />
+            <PanayMapLayers />
 
-            {facilities
-                .filter(
-                    (facility) =>
-                        facility.latitude !== null &&
-                        facility.longitude !== null
-                )
-                .map((facility) => (
+            {panayFacilities.map((facility) => (
                     <Marker
                         key={facility.id}
+                        icon={mapMarkerIcon}
                         position={[
                             Number(facility.latitude),
                             Number(facility.longitude)

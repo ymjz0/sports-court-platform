@@ -5,7 +5,10 @@ const {
     getOpenPlaySessionById,
     createOpenPlaySession,
     joinOpenPlaySession,
+    leaveOpenPlaySession,
     getMyOpenPlaySessions,
+    getOwnerOpenPlaySessions,
+    cancelOpenPlaySession,
     generateOpenPlayParticipantQR,
     verifyOpenPlayParticipantQR,
     endOpenPlayMatch,
@@ -16,16 +19,20 @@ const {
 
 const {
     authenticate,
+    optionalAuthenticate,
     authorizeRoles
 } = require("../middleware/auth.middleware");
 
 const router = express.Router();
 
-router.get("/", getOpenPlaySessions);
+router.get("/", optionalAuthenticate, getOpenPlaySessions);
 router.get("/me", authenticate, authorizeRoles("player"), getMyOpenPlaySessions);
-router.get("/:id", getOpenPlaySessionById);
-router.post("/", authenticate, authorizeRoles("player"), createOpenPlaySession);
+router.get("/owner", authenticate, authorizeRoles("owner", "admin"), getOwnerOpenPlaySessions);
+router.get("/:id", optionalAuthenticate, getOpenPlaySessionById);
+router.post("/", authenticate, authorizeRoles("owner"), createOpenPlaySession);
 router.post("/:id/join", authenticate, authorizeRoles("player"), joinOpenPlaySession);
+router.post("/:id/leave", authenticate, authorizeRoles("player"), leaveOpenPlaySession);
+router.patch("/:id/cancel", authenticate, authorizeRoles("owner", "admin"), cancelOpenPlaySession);
 router.post("/:id/qr", authenticate, authorizeRoles("player"), generateOpenPlayParticipantQR);
 router.post("/:id/match-end", authenticate, authorizeRoles("player"), endOpenPlayMatch);
 router.post("/:id/terminate", authenticate, authorizeRoles("player", "owner", "admin"), terminateOpenPlaySession);

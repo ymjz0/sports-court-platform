@@ -1,9 +1,12 @@
 const express = require("express");
 
 const {
+    checkMultiDateAvailability,
     createReservation,
     getMyReservations,
     getPendingReservations,
+    getOwnerReservations,
+    getCourtReservationsByDate,
     getReservationById,
     cancelReservation,
     reviewReservation,
@@ -24,17 +27,27 @@ const router = express.Router();
 // RESERVATIONS
 // ==========================================
 
+// Check multi-date availability & conflicts before submitting
+router.post(
+    "/check-availability",
+    authenticate,
+    authorizeRoles("player"),
+    checkMultiDateAvailability
+);
+
 // Create reservation
 router.post(
     "/",
     authenticate,
+    authorizeRoles("player"),
     createReservation
 );
 
 // Get my reservations
 router.get(
-    "/",
+    "/my",
     authenticate,
+    authorizeRoles("player"),
     getMyReservations
 );
 
@@ -44,6 +57,19 @@ router.get(
     authenticate,
     authorizeRoles("owner", "admin"),
     getPendingReservations
+);
+
+router.get(
+    "/owner",
+    authenticate,
+    authorizeRoles("owner", "admin"),
+    getOwnerReservations
+);
+
+// Get active reservations for a court on a specific date (public, for checking availability)
+router.get(
+    "/court/:court_id/date",
+    getCourtReservationsByDate
 );
 
 // Get one reservation
@@ -66,6 +92,7 @@ router.post(
     authenticate,
     respondToReservationInvite
 );
+
 
 // End a private reservation match
 router.post(

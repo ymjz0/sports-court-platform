@@ -1,0 +1,95 @@
+/* ==========================================================================
+   UNIFIED DESIGN SYSTEM — Dark + Electric Lime
+   Single source of truth for Player, Owner, Admin, and Auth interfaces.
+   ========================================================================== */
+
+:root {
+    /* ── CANVAS & SURFACES ── */
+    --bg-canvas:            #0e1016;  /* Deepest background */
+    --bg-sidebar:           #090b10;  /* Navigation sidebar */
+    --bg-surface:           #181b24;  /* Cards, panels, modals */
+    --bg-surface-elevated:  #222634;  /* Popovers, elevated items */
+    --bg-surface-soft:      #1e2130;  /* Input fields, stat cells, hover rows */
+    --bg-surface-hover:     #252938;  /* Table row hover, list item hover */
+
+    /* ── BORDERS & DIVIDERS ── */
+    --border-subtle:        #2a2f3f;  /* Standard container & card borders */
+    --border-strong:        #3d445a;  /* Separators, active borders */
+    --border-focus:         #b5e32d;  /* Input & button focus outline */
+
+    /* ── ACCENT COLOR: ELECTRIC LIME ── */
+    --color-lime:           #b5e32d;  /* Primary brand & CTA color */
+    --color-lime-hover:     #c4ee42;  /* Button hover */
+    --color-lime-active:    #a3cc24;  /* Button active/pressed */
+    --color-lime-dark:      #8fb81e;  /* Eyebrows, accents */
+    --color-lime-soft:      rgba(181, 227, 45, 0.12); /* Subtle glow & badges */
+    --color-lime-border:    rgba(181, 227, 45, 0.35); /* Subtle border */
+    --color-lime-contrast:  #0e1016;  /* Text on top of lime elements */
+
+    /* ── TYPOGRAPHY ── */
+    --text-heading:         #ffffff;  /* Primary titles, h1-h4 */
+    --text-primary:         #e8eaf0;  /* Standard body text */
+    --text-secondary:       #9ca3b0;  /* Secondary text, labels */
+    --text-muted:           #6b7385;  /* Footnotes, timestamps */
+    --text-disabled:        #454c5e;  /* Disabled elements */
+
+    /* ── STATUS BADGES & ALERTS ── */
+    --status-approved-bg:     #0d2016;
+    --status-approved-text:   #4ade80;
+    --status-approved-border: #14532d;
+
+    --status-pending-bg:      #231c0e;
+    --status-pending-text:    #fbbf24;
+    --status-pending-border:  #78350f;
+
+    --status-rejected-bg:     #1a0f0f;
+    --status-rejected-text:   #f87171;
+    --status-rejected-border: #7f1d1d;
+
+    --status-info-bg:         #0f172a;
+    --status-info-text:       #38bdf8;
+    --status-info-border:     #1e3a8a;
+
+    /* ── SHADOWS & GEOMETRY ── */
+    --radius-sm:  6px;
+    --radius-md:  10px;
+    --radius-lg:  14px;
+    --radius-xl:  20px;
+    --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.35);
+    --shadow-elevated: 0 12px 36px rgba(0, 0, 0, 0.55);
+}
+
+/* Base resets & dark body enforcement */
+html,
+body,
+#root {
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: #0e1016 !important;
+    background-color: #0e1016 !important;
+    color: var(--text-primary);
+    margin: 0;
+    padding: 0;
+    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+#root {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Global scrollbar styling for dark mode */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+::-webkit-scrollbar-track {
+    background: var(--bg-canvas);
+}
+::-webkit-scrollbar-thumb {
+    background: #2a2f3f;
+    border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #3d445a;
+}

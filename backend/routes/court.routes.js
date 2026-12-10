@@ -4,13 +4,20 @@ const {
     createCourt,
     getCourts,
     getCourtsByFacility,
+    getOwnerCourtsByFacility,
     getCourtById,
     updateCourt,
-    deleteCourt
+    deleteCourt,
+    getPendingCourts,
+    approveCourt,
+    rejectCourt
 } = require("../controllers/court.controller");
+
 const {
-    getCourtAvailability
+    getCourtAvailability,
+    getCourtAvailabilityRange
 } = require("../controllers/availability.controller");
+
 const {
     authenticate,
     authorizeRoles
@@ -18,34 +25,138 @@ const {
 
 const router = express.Router();
 
-// ==========================================
-// PUBLIC
-// ==========================================
 
-// Get all courts
-// Optional: ?facility_id=1
-router.get("/", getCourts);
+/*
+=====================================================
+ADMIN COURT APPROVAL
+=====================================================
+IMPORTANT:
+These routes must come before /:id
+=====================================================
+*/
 
-// Get active courts for one facility
-router.get("/facility/:facility_id", getCourtsByFacility);
+router.get(
+    "/admin/pending",
+    authenticate,
+    authorizeRoles("admin"),
+    getPendingCourts
+);
 
-// Get one court
-router.get("/:id", getCourtById);
+router.put(
+    "/admin/:id/approve",
+    authenticate,
+    authorizeRoles("admin"),
+    approveCourt
+);
 
-// Get availability for one court on a date
-router.get("/:id/availability", getCourtAvailability);
+router.put(
+    "/admin/:id/reject",
+    authenticate,
+    authorizeRoles("admin"),
+    rejectCourt
+);
 
-// ==========================================
-// PROTECTED
-// ==========================================
 
-// Create court
-router.post("/", authenticate, authorizeRoles("owner", "admin"), createCourt);
+/*
+=====================================================
+OWNER COURTS
+=====================================================
+Owner can see ALL courts belonging to their facility.
+Admin can also access this endpoint.
+=====================================================
+*/
 
-// Update court
-router.put("/:id", authenticate, authorizeRoles("owner", "admin"), updateCourt);
+router.get(
+    "/owner/facility/:facility_id",
+    authenticate,
+    authorizeRoles("owner", "admin"),
+    getOwnerCourtsByFacility
+);
 
-// Deactivate court
-router.delete("/:id", authenticate, authorizeRoles("owner", "admin"), deleteCourt);
+
+/*
+=====================================================
+PUBLIC COURTS
+=====================================================
+=====================================================
+*/
+
+router.get(
+    "/",
+    getCourts
+);
+
+router.get(
+    "/facility/:facility_id",
+    getCourtsByFacility
+);
+
+router.get(
+    "/:id",
+    getCourtById
+);
+
+router.get(
+    "/:id/availability",
+    getCourtAvailability
+);
+
+router.get(
+    "/:id/availability/range",
+    getCourtAvailabilityRange
+);
+
+
+/*
+=====================================================
+CREATE COURT
+=====================================================
+=====================================================
+*/
+
+router.post(
+    "/",
+    authenticate,
+    authorizeRoles(
+        "owner",
+        "admin"
+    ),
+    createCourt
+);
+
+
+/*
+=====================================================
+UPDATE COURT
+=====================================================
+=====================================================
+*/
+
+router.put(
+    "/:id",
+    authenticate,
+    authorizeRoles(
+        "owner",
+        "admin"
+    ),
+    updateCourt
+);
+
+
+/*
+=====================================================
+DELETE COURT (ADMIN ONLY)
+=====================================================
+Owners submit a deletion request instead (/api/deletion-requests).
+=====================================================
+*/
+
+router.delete(
+    "/:id",
+    authenticate,
+    authorizeRoles("admin"),
+    deleteCourt
+);
+
 
 module.exports = router;

@@ -1,555 +1,972 @@
 const pool = require("../config/database");
+const {
+    getFacilityBlockers,
+    hasBlockers
+} = require("../utils/deletionGuards");
+const {
+    isWithinPanay,
+    PANAY_ONLY_MESSAGE
+} = require("../utils/panay");
 
-const parseCoordinate = (value, type) => {
-	if (value === undefined || value === null || value === "") {
-		return null;
-	}
+const hasValidFileSignature = (file) => {
+    const buffer = file?.buffer;
+    if (!Buffer.isBuffer(buffer) || buffer.length < 4) {
+        return false;
+    }
 
-	if (typeof value === "number" || /^[-+]?\d+(?:\.\d+)?$/.test(String(value).trim())) {
-		const decimal = Number(value);
-		const limit = type === "latitude" ? 90 : 180;
-		return Number.isFinite(decimal) && Math.abs(decimal) <= limit ? decimal : null;
-	}
+    if (file.mimetype === "application/pdf") {
+        return buffer.subarray(0, 5).toString("ascii") === "%PDF-";
+    }
 
-	const dms = String(value).trim().match(
-		/^(\d+(?:\.\d+)?)°\s*(\d{1,2})['′]\s*(\d{1,2}(?:\.\d+)?)\s*["″]\s*([NSEW])$/i
-	);
-	if (!dms) {
-		return null;
-	}
+    if (file.mimetype === "image/jpeg") {
+        return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+    }
 
-	const degrees = Number(dms[1]);
-	const minutes = Number(dms[2]);
-	const seconds = Number(dms[3]);
-	const direction = dms[4].toUpperCase();
-	const maxDegrees = type === "latitude" ? 90 : 180;
+    if (file.mimetype === "image/png") {
+        return buffer.subarray(0, 8).equals(
+            Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+        );
+    }
 
-	if (
-		minutes >= 60 ||
-		seconds >= 60 ||
-		degrees > maxDegrees ||
-		(type === "latitude" && !["N", "S"].includes(direction)) ||
-		(type === "longitude" && !["E", "W"].includes(direction)) ||
-		(degrees === maxDegrees && (minutes > 0 || seconds > 0))
-	) {
-		return null;
-	}
+    if (file.mimetype === "image/webp") {
+        return (
+            buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
+            buffer.subarray(8, 12).toString("ascii") === "WEBP"
+        );
+    }
 
-	const decimal = degrees + minutes / 60 + seconds / 3600;
-	return ["S", "W"].includes(direction) ? -decimal : decimal;
+    return false;
 };
-
-const parseFacilityCoordinates = (latitude, longitude) => {
-	const parsedLatitude = parseCoordinate(latitude, "latitude");
-	const parsedLongitude = parseCoordinate(longitude, "longitude");
-
-	if ((latitude !== undefined && latitude !== null && latitude !== "" && parsedLatitude === null) ||
-		(longitude !== undefined && longitude !== null && longitude !== "" && parsedLongitude === null)) {
-		return null;
-	}
-
-	return { latitude: parsedLatitude, longitude: parsedLongitude };
-};
-
-const isValidContactNumber = (value) =>
-	value === undefined || value === null || value === "" ||
-	(typeof value === "string" && value.trim().length <= 30 && /^[\d+()\-\s]+$/.test(value.trim()));
-
-const isValidEmail = (value) =>
-	value === undefined || value === null || value === "" ||
-	(typeof value === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()));
 
 const createFacility = async (req, res) => {
-	try {
-		const {
-			name,
-			description,
-			address, 
-			city,
-			latitude,
-			longitude,
-			contact_number,
-			email
-		} = req.body;
+    try {
+        const {
+            name,
+            address,
+            city,
+            description,
+            latitude,
+            longitude
+        } = req.body;
 
-		if (!name || !address || !city) {
-			return res.status(400).json({
-				success: false,
-				message: "Facility name, address, and city are required."
-			});
-		}
+        if (!name || !address || !city) {
+            return res.status(400).json({
+                success: false,
+                message: "Name, address, and city are required."
+            });
+        }
 
-		if (!isValidContactNumber(contact_number)) {
-			return res.status(400).json({
-				success: false,
-				message: "contact_number must be a quoted string with up to 30 characters."
-			});
-		}
+        /*
+        =====================================================
+        FACILITY LOCATION IS REQUIRED
+        =====================================================
+        */
 
-		if (!isValidEmail(email)) {
-			return res.status(400).json({
-				success: false,
-				message: "email must be a valid email address."
-			});
-		}
+        if (
+            latitude === undefined ||
+            latitude === null ||
+            longitude === undefined ||
+            longitude === null
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Please pin the facility location on the map."
+            });
+        }
 
-		const coordinates = parseFacilityCoordinates(latitude, longitude);
-		if (!coordinates) {
-			return res.status(400).json({
-				success: false,
-				message: "latitude and longitude must be decimal degrees or valid DMS coordinates."
-			});
-		}
+        const numericLatitude = Number(latitude);
+        const numericLongitude = Number(longitude);
 
-		const [result] = await pool.query(
-			`INSERT INTO facilities
-			(owner_id, name, description, address, city, latitude, longitude, contact_number, email)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			[
-				req.user.id,
-				name,
-				description || null,
-				address,
-				city,
-				coordinates.latitude,
-				coordinates.longitude,
-				contact_number?.trim() || null,
-				email?.trim() || null
-			]
-		);
+        if (
+            Number.isNaN(numericLatitude) ||
+            numericLatitude < -90 ||
+            numericLatitude > 90
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid latitude."
+            });
+        }
 
-		const [facilities] = await pool.query(
-			`SELECT id, owner_id, name, description, address, city,
-					latitude, longitude, contact_number, email, status, created_at, updated_at
-			 FROM facilities
-			 WHERE id = ?
-			 LIMIT 1`,
-			[result.insertId]
-		);
+        if (
+            Number.isNaN(numericLongitude) ||
+            numericLongitude < -180 ||
+            numericLongitude > 180
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid longitude."
+            });
+        }
 
-		return res.status(201).json({
-			success: true,
-			message: "Facility created successfully.",
-			facility_id: result.insertId,
-			data: facilities[0]
-		});
-	} catch (error) {
-		console.error("Create facility error:", error);
+        if (!isWithinPanay(numericLatitude, numericLongitude)) {
+            return res.status(400).json({
+                success: false,
+                message: PANAY_ONLY_MESSAGE
+            });
+        }
 
-		return res.status(500).json({
-			success: false,
-			message: "Failed to create facility."
-		});
-	}
+        const proofFile = req.file;
+        if (!proofFile) {
+            return res.status(400).json({
+                success: false,
+                message: "Proof of facility document (business permit, ownership title, or lease contract) is required."
+            });
+        }
+
+        if (!hasValidFileSignature(proofFile)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid proof file format. Please upload a genuine PDF, PNG, JPG, or WEBP document."
+            });
+        }
+
+        const [result] = await pool.query(
+            `
+            INSERT INTO facilities
+            (
+                owner_id,
+                name,
+                address,
+                city,
+                description,
+                latitude,
+                longitude,
+                status,
+                proof_document_name,
+                proof_document_type,
+                proof_document_data
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)
+            `,
+            [
+                req.user.id,
+                name.trim(),
+                address.trim(),
+                city.trim(),
+                description ? description.trim() : null,
+                numericLatitude,
+                numericLongitude,
+                proofFile.originalname,
+                proofFile.mimetype,
+                proofFile.buffer
+            ]
+        );
+
+        return res.status(201).json({
+            success: true,
+            message: "Facility created successfully and submitted for admin approval.",
+            facility_id: result.insertId
+        });
+
+    } catch (error) {
+        console.error("Create facility error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to create facility."
+        });
+    }
 };
 
 const getFacilities = async (req, res) => {
-	try {
-		const { sport_id } = req.query;
+    try {
+        const { sport_id } = req.query;
 
-		let query = `
-			SELECT DISTINCT
-				f.id,
-				f.owner_id,
-				f.name,
-				f.description,
-				f.address,
-				f.city,
-				f.latitude,
-				f.longitude,
-				f.contact_number,
-				f.email,
-				f.status,
-				f.created_at,
-				f.updated_at
-			FROM facilities f
-		`;
+        let query = `
+            SELECT
+                f.id,
+                f.name,
+                f.address,
+                f.city,
+                f.description,
+                f.latitude,
+                f.longitude,
+                f.status,
+                f.created_at,
+                COUNT(DISTINCT CASE WHEN c.status = 'active' THEN c.id END) AS court_count,
+                MIN(CASE WHEN c.status = 'active' THEN c.hourly_rate END) AS min_hourly_rate,
+                GROUP_CONCAT(
+                    DISTINCT CASE WHEN c.status = 'active' THEN s.name END
+                    ORDER BY s.name SEPARATOR ', '
+                ) AS sport_names,
+                (
+                    SELECT ROUND(AVG(fr.rating), 1)
+                    FROM facility_reviews fr
+                    WHERE fr.facility_id = f.id
+                ) AS average_rating,
+                (
+                    SELECT COUNT(*)
+                    FROM facility_reviews fr2
+                    WHERE fr2.facility_id = f.id
+                ) AS review_count
+            FROM facilities f
+            LEFT JOIN courts c
+                ON c.facility_id = f.id
+            LEFT JOIN sports s
+                ON s.id = c.sport_id
+            WHERE f.status = 'active'
+        `;
 
-		const params = [];
+        const params = [];
 
-		if (sport_id !== undefined) {
-			const sportId = Number(sport_id);
+        if (sport_id) {
+            query += `
+                AND c.sport_id = ?
+                AND c.status = 'active'
+            `;
 
-			if (!Number.isInteger(sportId) || sportId <= 0) {
-				return res.status(400).json({
-					success: false,
-					message: "Invalid sport_id."
-				});
-			}
+            params.push(sport_id);
+        }
 
-			query += `
-				INNER JOIN courts c
-					ON c.facility_id = f.id
-					AND c.status = 'active'
-				INNER JOIN sports s
-					ON s.id = c.sport_id
-					AND s.status = 'active'
-			`;
+        query += `
+            GROUP BY
+                f.id,
+                f.name,
+                f.address,
+                f.city,
+                f.description,
+                f.latitude,
+                f.longitude,
+                f.status,
+                f.created_at
+            ORDER BY f.name ASC
+        `;
 
-			query += `
-				WHERE f.status = 'active'
-				  AND c.sport_id = ?
-			`;
+        const [facilities] = await pool.query(
+            query,
+            params
+        );
 
-			params.push(sportId);
-		} else {
-			query += `
-				WHERE f.status = 'active'
-			`;
-		}
+        return res.json({
+            success: true,
+            data: facilities
+        });
 
-		query += `
-			ORDER BY f.name ASC
-		`;
+    } catch (error) {
+        console.error("Get facilities error:", error);
 
-		const [facilities] = await pool.query(query, params);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to retrieve facilities."
+        });
+    }
+};
 
-		return res.json({
-			success: true,
-			data: facilities
-		});
-	} catch (error) {
-		console.error("Get facilities error:", error);
+const getMyFacilities = async (req, res) => {
+    try {
+        const [facilities] = await pool.query(
+            `
+            SELECT
+                f.id,
+                f.name,
+                f.address,
+                f.city,
+                f.description,
+                f.latitude,
+                f.longitude,
+                f.status,
+                f.proof_document_name,
+                f.proof_document_type,
+                (f.proof_document_data IS NOT NULL) AS has_proof_document,
+                f.created_at,
 
-		return res.status(500).json({
-			success: false,
-			message: "Failed to retrieve facilities."
-		});
-	}
+                COUNT(
+                    CASE
+                        WHEN c.status = 'active'
+                        THEN c.id
+                    END
+                ) AS court_count
+
+            FROM facilities f
+
+            LEFT JOIN courts c
+                ON c.facility_id = f.id
+
+            WHERE f.owner_id = ?
+
+            GROUP BY
+                f.id,
+                f.name,
+                f.address,
+                f.city,
+                f.description,
+                f.latitude,
+                f.longitude,
+                f.status,
+                f.proof_document_name,
+                f.proof_document_type,
+                (f.proof_document_data IS NOT NULL),
+                f.created_at
+
+            ORDER BY f.created_at DESC
+            `,
+            [req.user.id]
+        );
+
+        return res.json({
+            success: true,
+            data: facilities
+        });
+
+    } catch (error) {
+        console.error("Get my facilities error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to retrieve your facilities."
+        });
+    }
 };
 
 const getFacilitiesMap = async (req, res) => {
-	try {
-		const [facilities] = await pool.query(
-			`SELECT
-				id,
-				owner_id,
-				name,
-				address,
-				city,
-				latitude,
-				longitude,
-				status
-			 FROM facilities
-			 WHERE status = 'active'
-			   AND latitude IS NOT NULL
-			   AND longitude IS NOT NULL
-			 ORDER BY city ASC, name ASC`
-		);
+    try {
+        const [facilities] = await pool.query(
+            `
+            SELECT
+                f.id,
+                f.name,
+                f.address,
+                f.city,
+                f.latitude,
+                f.longitude,
+                f.status,
+                f.owner_id,
+                f.proof_document_name,
+                f.proof_document_type,
+                (f.proof_document_data IS NOT NULL) AS has_proof_document,
+                CONCAT(
+                    COALESCE(u.first_name, ''),
+                    ' ',
+                    COALESCE(u.last_name, '')
+                ) AS owner_name
+            FROM facilities f
+            LEFT JOIN users u
+                ON u.id = f.owner_id
+            ORDER BY f.name ASC
+            `
+        );
 
-		return res.json({
-			success: true,
-			data: facilities
-		});
-	} catch (error) {
-		console.error("Get facilities map error:", error);
+        return res.json({
+            success: true,
+            data: facilities
+        });
 
-		return res.status(500).json({
-			success: false,
-			message: "Failed to retrieve facility map data."
-		});
-	}
+    } catch (error) {
+        console.error("Get facilities map error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to retrieve facility map."
+        });
+    }
 };
 
 const getFacilityById = async (req, res) => {
-	try {
-		const facilityId = Number(req.params.id);
-		const { sport_id } = req.query;
+    try {
+        const { id } = req.params;
+        const { sport_id } = req.query;
 
-		if (!Number.isInteger(facilityId) || facilityId <= 0) {
-			return res.status(400).json({
-				success: false,
-				message: "Invalid facility ID."
-			});
-		}
+        let query = `
+            SELECT
+                f.id,
+                f.name,
+                f.address,
+                f.city,
+                f.description,
+                f.latitude,
+                f.longitude,
+                f.status,
+                f.created_at
+            FROM facilities f
+            WHERE f.id = ?
+              AND (
+                  f.status = 'active'
+                  OR ? = 'admin'
+                  OR (? = 'owner' AND f.owner_id = ?)
+              )
+        `;
 
-		if (sport_id === undefined) {
-			return res.status(400).json({
-				success: false,
-				message: "sport_id is required."
-			});
-		}
+        const params = [
+            id,
+            req.user?.role || "",
+            req.user?.role || "",
+            req.user?.id || 0
+        ];
 
-		const sportId = Number(sport_id);
+        if (sport_id) {
+            query += `
+                AND EXISTS (
+                    SELECT 1
+                    FROM courts c
+                    WHERE c.facility_id = f.id
+                    AND c.sport_id = ?
+                    AND c.status = 'active'
+                )
+            `;
 
-		if (!Number.isInteger(sportId) || sportId <= 0) {
-			return res.status(400).json({
-				success: false,
-				message: "Invalid sport_id."
-			});
-		}
+            params.push(sport_id);
+        }
 
-		const [facilities] = await pool.query(
-			`SELECT
-				id,
-				owner_id,
-				name,
-				description,
-				address,
-				city,
-				latitude,
-				longitude,
-				contact_number,
-				email,
-				status,
-				created_at,
-				updated_at
-			 FROM facilities
-			 WHERE id = ?
-			   AND status = 'active'`,
-			[facilityId]
-		);
+        query += ` LIMIT 1`;
 
-		if (facilities.length === 0) {
-			return res.status(404).json({
-				success: false,
-				message: "Facility not found."
-			});
-		}
+        const [facilities] = await pool.query(
+            query,
+            params
+        );
 
-		const [courts] = await pool.query(
-			`SELECT
-				c.id,
-				c.facility_id,
-				c.sport_id,
-				c.name,
-				c.description,
-				c.hourly_rate,
-				c.capacity,
-				c.status,
-				s.name AS sport_name
-			 FROM courts c
-			 INNER JOIN sports s
-				ON s.id = c.sport_id
-			 WHERE c.facility_id = ?
-			   AND c.sport_id = ?
-			   AND c.status = 'active'
-			   AND s.status = 'active'
-			 ORDER BY c.name ASC`,
-			[facilityId, sportId]
-		);
+        if (facilities.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Facility not found."
+            });
+        }
 
-		if (courts.length === 0) {
-			return res.status(404).json({
-				success: false,
-				message: "No available courts found for this sport at this facility."
-			});
-		}
+        return res.json({
+            success: true,
+            data: facilities[0]
+        });
 
-		return res.json({
-			success: true,
-			data: {
-				facility: facilities[0],
-				courts
-			}
-		});
-	} catch (error) {
-		console.error("Get facility details error:", error);
+    } catch (error) {
+        console.error("Get facility by ID error:", error);
 
-		return res.status(500).json({
-			success: false,
-			message: "Failed to retrieve facility details."
-		});
-	}
+        return res.status(500).json({
+            success: false,
+            message: "Failed to retrieve facility."
+        });
+    }
 };
 
 const updateFacility = async (req, res) => {
-	try {
-		const { id } = req.params;
-		const {
-			name,
-			description,
-			address,
-			city,
-			latitude,
-			longitude,
-			contact_number,
-			email
-		} = req.body;
-		const [facilities] = await pool.query(
-			"SELECT id, owner_id FROM facilities WHERE id = ? LIMIT 1",
-			[id]
-		);
+    try {
+        const { id } = req.params;
 
-		if (facilities.length === 0) {
-			return res.status(404).json({
-				success: false,
-				message: "Facility not found."
-			});
-		}
+        const {
+            name,
+            address,
+            city,
+            description,
+            latitude,
+            longitude
+        } = req.body;
 
-		if (facilities[0].owner_id !== req.user.id) {
-			return res.status(403).json({
-				success: false,
-				message: "Only the facility owner can update this facility."
-			});
-		}
+        const [facilities] = await pool.query(
+            `
+            SELECT id, owner_id
+            FROM facilities
+            WHERE id = ?
+            LIMIT 1
+            `,
+            [id]
+        );
 
-		if (!isValidContactNumber(contact_number)) {
-			return res.status(400).json({
-				success: false,
-				message: "contact_number must be a quoted string with up to 30 characters."
-			});
-		}
+        if (facilities.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Facility not found."
+            });
+        }
 
-		if (!isValidEmail(email)) {
-			return res.status(400).json({
-				success: false,
-				message: "email must be a valid email address."
-			});
-		}
+        if (
+            req.user.role !== "admin" &&
+            facilities[0].owner_id !== req.user.id
+        ) {
+            return res.status(403).json({
+                success: false,
+                message: "You are not authorized to update this facility."
+            });
+        }
 
-		const coordinates = parseFacilityCoordinates(latitude, longitude);
-		if (!coordinates) {
-			return res.status(400).json({
-				success: false,
-				message: "latitude and longitude must be decimal degrees or valid DMS coordinates."
-			});
-		}
+        if (!name || !address || !city) {
+            return res.status(400).json({
+                success: false,
+                message: "Name, address, and city are required."
+            });
+        }
 
-		await pool.query(
-			`UPDATE facilities
-			 SET name = ?, description = ?, address = ?, city = ?, latitude = ?,
-				 longitude = ?, contact_number = ?, email = ?
-			 WHERE id = ?`,
-			[name, description || null, address, city, coordinates.latitude,
-				coordinates.longitude, contact_number?.trim() || null, email?.trim() || null, id]
-		);
+        /*
+        =====================================================
+        FACILITY LOCATION IS REQUIRED
+        =====================================================
+        */
 
-		return res.json({
-			success: true,
-			message: "Facility updated successfully."
-		});
-	} catch (error) {
-		console.error("Update facility error:", error);
+        if (
+            latitude === undefined ||
+            latitude === null ||
+            longitude === undefined ||
+            longitude === null
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Please pin the facility location on the map."
+            });
+        }
 
-		return res.status(500).json({
-			success: false,
-			message: "Failed to update facility."
-		});
-	}
+        const numericLatitude = Number(latitude);
+        const numericLongitude = Number(longitude);
+
+        if (
+            Number.isNaN(numericLatitude) ||
+            numericLatitude < -90 ||
+            numericLatitude > 90
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid latitude."
+            });
+        }
+
+        if (
+            Number.isNaN(numericLongitude) ||
+            numericLongitude < -180 ||
+            numericLongitude > 180
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid longitude."
+            });
+        }
+
+        if (!isWithinPanay(numericLatitude, numericLongitude)) {
+            return res.status(400).json({
+                success: false,
+                message: PANAY_ONLY_MESSAGE
+            });
+        }
+
+        /*
+        =====================================================
+        UPDATE FACILITY
+        =====================================================
+        */
+
+        await pool.query(
+            `
+            UPDATE facilities
+            SET
+                name = ?,
+                address = ?,
+                city = ?,
+                description = ?,
+                latitude = ?,
+                longitude = ?
+            WHERE id = ?
+            `,
+            [
+                name,
+                address,
+                city,
+                description || null,
+                numericLatitude,
+                numericLongitude,
+                id
+            ]
+        );
+
+        return res.json({
+            success: true,
+            message: "Facility updated successfully."
+        });
+
+    } catch (error) {
+        console.error("Update facility error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to update facility."
+        });
+    }
+};
+
+const getFacilityProofDocument = async (req, res) => {
+    try {
+        const facilityId = Number(req.params.id);
+
+        if (!Number.isInteger(facilityId) || facilityId <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid facility ID."
+            });
+        }
+
+        const [facilities] = await pool.query(
+            `
+            SELECT
+                id,
+                owner_id,
+                name,
+                proof_document_name,
+                proof_document_type,
+                proof_document_data
+            FROM facilities
+            WHERE id = ?
+            LIMIT 1
+            `,
+            [facilityId]
+        );
+
+        if (facilities.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Facility not found."
+            });
+        }
+
+        const facility = facilities[0];
+
+        if (req.user.role !== "admin") {
+            return res.status(403).json({
+                success: false,
+                message: "You are not authorized to view this document."
+            });
+        }
+
+        if (!facility.proof_document_data || !facility.proof_document_type) {
+            return res.status(404).json({
+                success: false,
+                message: "No proof document was uploaded for this facility."
+            });
+        }
+
+        const safeFilename = String(facility.proof_document_name || `facility-${facilityId}-proof`)
+            .replace(/[\r\n"\\/]/g, "_");
+
+        res.set("Content-Type", facility.proof_document_type);
+        res.set("Content-Disposition", `inline; filename="${safeFilename}"`);
+        res.set("X-Content-Type-Options", "nosniff");
+        res.set("Cache-Control", "private, no-store");
+        return res.send(facility.proof_document_data);
+    } catch (error) {
+        console.error("Get facility proof document error:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to retrieve facility proof document."
+        });
+    }
 };
 
 const approveFacility = async (req, res) => {
-	try {
-		const id = Number(req.params.id);
+    try {
+        const { id } = req.params;
 
-		console.log("Approve facility request");
-		console.log("Facility ID:", id);
+        const [facilityRows] = await pool.query(
+            `SELECT id, name, status, proof_document_name, proof_document_data
+             FROM facilities
+             WHERE id = ?
+             LIMIT 1`,
+            [id]
+        );
 
-		if (!Number.isInteger(id) || id <= 0) {
-			return res.status(400).json({
-				success: false,
-				message: "Invalid facility ID."
-			});
-		}
+        if (facilityRows.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Facility not found."
+            });
+        }
 
-		const [facilities] = await pool.query(
-			"SELECT id, name, status FROM facilities WHERE id = ?",
-			[id]
-		);
+        const facility = facilityRows[0];
 
-		console.log("Facility query result:", facilities);
+        if (!facility.proof_document_data) {
+            return res.status(400).json({
+                success: false,
+                message: "Facility cannot be approved without a proof document."
+            });
+        }
 
-		if (facilities.length === 0) {
-			return res.status(404).json({
-				success: false,
-				message: "Facility not found.",
-				facility_id: id
-			});
-		}
+        const [result] = await pool.query(
+            `
+            UPDATE facilities
+            SET status = 'active'
+            WHERE id = ?
+            `,
+            [id]
+        );
 
-		if (facilities[0].status === "active") {
-			return res.status(400).json({
-				success: false,
-				message: "Facility is already active."
-			});
-		}
+        if (result.affectedRows === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Facility not found."
+            });
+        }
 
-		const [result] = await pool.query(
-			"UPDATE facilities SET status = 'active' WHERE id = ?",
-			[id]
-		);
+        return res.json({
+            success: true,
+            message: "Facility approved successfully."
+        });
 
-		console.log("Update result:", result);
+    } catch (error) {
+        console.error("Approve facility error:", error);
 
-		return res.json({
-			success: true,
-			message: "Facility approved successfully.",
-			facility_id: id
-		});
-	} catch (error) {
-		console.error("Approve facility error:", error);
-
-		return res.status(500).json({
-			success: false,
-			message: "Failed to approve facility."
-		});
-	}
+        return res.status(500).json({
+            success: false,
+            message: "Failed to approve facility."
+        });
+    }
 };
+
+const rejectFacility = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const [facilityRows] = await pool.query(
+            `SELECT id, name, status
+             FROM facilities
+             WHERE id = ?
+             LIMIT 1`,
+            [id]
+        );
+
+        if (facilityRows.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Facility not found."
+            });
+        }
+
+        await pool.query(
+            `UPDATE facilities
+             SET status = 'rejected'
+             WHERE id = ?`,
+            [id]
+        );
+
+        return res.json({
+            success: true,
+            message: "Facility has been rejected."
+        });
+    } catch (error) {
+        console.error("Reject facility error:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to reject facility."
+        });
+    }
+};
+
 
 const deleteFacility = async (req, res) => {
-	try {
-		const id = Number(req.params.id);
+    try {
+        const facilityId = Number(req.params.id);
 
-		if (!Number.isInteger(id) || id <= 0) {
-			return res.status(400).json({
-				success: false,
-				message: "Invalid facility ID."
-			});
-		}
+        if (!Number.isInteger(facilityId) || facilityId <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid facility ID."
+            });
+        }
 
-		if (req.user.role !== "admin") {
-			return res.status(403).json({
-				success: false,
-				message: "Only admins can take down facilities."
-			});
-		}
+        const [facilities] = await pool.query(
+            "SELECT id, owner_id, status FROM facilities WHERE id = ? LIMIT 1",
+            [facilityId]
+        );
 
-		const [facilities] = await pool.query(
-			"SELECT id, status FROM facilities WHERE id = ? LIMIT 1",
-			[id]
-		);
+        const facility = facilities[0];
 
-		if (facilities.length === 0) {
-			return res.status(404).json({
-				success: false,
-				message: "Facility not found."
-			});
-		}
+        // Owners get the same 404 as a missing facility so ids of other owners are not revealed.
+        if (
+            !facility ||
+            (
+                req.user.role !== "admin" &&
+                Number(facility.owner_id) !== Number(req.user.id)
+            )
+        ) {
+            return res.status(404).json({
+                success: false,
+                message: "Facility not found."
+            });
+        }
 
-		if (facilities[0].status === "inactive") {
-			return res.status(400).json({
-				success: false,
-				message: "Facility is already inactive."
-			});
-		}
+        if (facility.status === "inactive") {
+            return res.status(409).json({
+                success: false,
+                message: "This facility is already deleted."
+            });
+        }
 
-		await pool.query(
-			"UPDATE facilities SET status = 'inactive' WHERE id = ?",
-			[id]
-		);
+        const blockers = await getFacilityBlockers(pool, facilityId);
 
-		return res.json({
-			success: true,
-			message: "Facility taken down successfully."
-		});
-	} catch (error) {
-		console.error("Delete facility error:", error);
+        if (hasBlockers(blockers)) {
+            return res.status(409).json({
+                success: false,
+                message: blockers.message
+            });
+        }
 
-		return res.status(500).json({
-			success: false,
-			message: "Failed to deactivate facility."
-		});
-	}
+        await pool.query(
+            `UPDATE facilities
+             SET status = 'inactive'
+             WHERE id = ?`,
+            [facilityId]
+        );
+
+        return res.json({
+            success: true,
+            message: "Facility deleted successfully. It is no longer visible to players."
+        });
+    } catch (error) {
+        console.error("Delete facility error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to delete facility."
+        });
+    }
 };
 
+const deactivateFacility = async (req, res) => {
+    try {
+        const facilityId = Number(req.params.id);
+
+        if (!Number.isInteger(facilityId) || facilityId <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid facility ID."
+            });
+        }
+
+        const [facilities] = await pool.query(
+            `SELECT id, name, status
+             FROM facilities
+             WHERE id = ?
+             LIMIT 1`,
+            [facilityId]
+        );
+
+        if (facilities.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Facility not found."
+            });
+        }
+
+        if (facilities[0].status === "inactive") {
+            return res.status(409).json({
+                success: false,
+                message: "This facility is already deactivated."
+            });
+        }
+
+        const [result] = await pool.query(
+            `UPDATE facilities
+             SET status = 'inactive'
+             WHERE id = ?`,
+            [facilityId]
+        );
+
+        if (result.affectedRows === 0) {
+            return res.status(409).json({
+                success: false,
+                message: "Facility status was not changed."
+            });
+        }
+
+        return res.json({
+            success: true,
+            message: "Facility deactivated successfully.",
+            data: {
+                facility_id: facilityId,
+                status: "inactive"
+            }
+        });
+
+    } catch (error) {
+        console.error("Deactivate facility error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to deactivate facility.",
+            error: error.code || "INTERNAL_SERVER_ERROR"
+        });
+    }
+};
+
+const reactivateFacility = async (req, res) => {
+    try {
+        const facilityId = Number(req.params.id);
+
+        if (!Number.isInteger(facilityId) || facilityId <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid facility ID."
+            });
+        }
+
+        const [facilities] = await pool.query(
+            `SELECT id, name, status
+             FROM facilities
+             WHERE id = ?
+             LIMIT 1`,
+            [facilityId]
+        );
+
+        if (facilities.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Facility not found."
+            });
+        }
+
+        if (facilities[0].status === "active") {
+            return res.status(409).json({
+                success: false,
+                message: "This facility is already active."
+            });
+        }
+
+        // Only previously approved facilities can be reactivated.
+        if (facilities[0].status !== "inactive") {
+            return res.status(409).json({
+                success: false,
+                message: "Only inactive facilities can be reactivated."
+            });
+        }
+
+        const [result] = await pool.query(
+            `UPDATE facilities
+             SET status = 'active'
+             WHERE id = ? AND status = 'inactive'`,
+            [facilityId]
+        );
+
+        if (result.affectedRows === 0) {
+            return res.status(409).json({
+                success: false,
+                message: "Facility status changed. Refresh and try again."
+            });
+        }
+
+        return res.json({
+            success: true,
+            message: "Facility reactivated successfully.",
+            data: {
+                facility_id: facilityId,
+                status: "active"
+            }
+        });
+
+    } catch (error) {
+        console.error("Reactivate facility error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to reactivate facility.",
+            error: error.code || "INTERNAL_SERVER_ERROR"
+        });
+    }
+};
+
+
 module.exports = {
-	createFacility,
-	getFacilities,
-	getFacilitiesMap,
-	getFacilityById,
-	updateFacility,
-	approveFacility,
-	deleteFacility
+    createFacility,
+    getFacilities,
+    getMyFacilities,
+    getFacilitiesMap,
+    getFacilityById,
+    updateFacility,
+    getFacilityProofDocument,
+    approveFacility,
+    rejectFacility,
+    deleteFacility,
+    deactivateFacility,
+    reactivateFacility
 };

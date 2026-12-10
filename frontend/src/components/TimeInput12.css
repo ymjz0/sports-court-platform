@@ -1,0 +1,23 @@
+.time-input-12 {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--time-input-border, var(--border-subtle, #2a2f3f));
+    border-radius: 8px;
+    background: var(--time-input-bg, var(--bg-surface-soft, #1e2130));
+    color: var(--time-input-color, var(--text-primary, #e8eaf0));
+    color-scheme: var(--time-input-scheme, dark);
+    font: inherit;
+    font-size: 13px;
+    outline: none;
+}
+
+.time-input-12:focus {
+    border-color: var(--border-focus, #b5e32d);
+}
+
+.time-input-12:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
