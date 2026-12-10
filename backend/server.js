@@ -21,19 +21,25 @@ const openPlayRoutes = require("./routes/openPlay.routes");
 const adminRoutes = require("./routes/admin.routes");
 const playerRoutes = require("./routes/player.routes");
 const deletionRequestRoutes = require("./routes/deletionRequest.routes");
+
 const {
     terminateExpiredOpenPlayMatchesForSession
 } = require("./controllers/openPlay.controller");
+
 const {
     cleanupAllExpiredReservations
 } = require("./controllers/reservation.controller");
-const { verifyMailer } = require("./utils/email.service");
 
+const { verifyMailer } = require("./utils/email.service");
 const facilityReviewRoutes = require("./routes/facilityReview.routes");
 
 const app = express();
 
 const isProduction = process.env.NODE_ENV === "production";
+
+// ==========================================
+// TRUST PROXY
+// ==========================================
 
 if (isProduction || process.env.TRUST_PROXY) {
     const rawTrustProxy = process.env.TRUST_PROXY;
@@ -48,6 +54,10 @@ if (isProduction || process.env.TRUST_PROXY) {
 
     app.set("trust proxy", trustProxy);
 }
+
+// ==========================================
+// CORS CONFIGURATION
+// ==========================================
 
 const allowedOrigins = (process.env.CORS_ORIGIN || "")
     .split(",")
@@ -65,7 +75,10 @@ app.use(
             }
 
             if (allowedOrigins.length > 0) {
-                return callback(null, allowedOrigins.includes(origin));
+                return callback(
+                    null,
+                    allowedOrigins.includes(origin)
+                );
             }
 
             if (!isProduction && isLocalDevOrigin(origin)) {
@@ -77,8 +90,17 @@ app.use(
         credentials: true
     })
 );
+
+// ==========================================
+// MIDDLEWARE
+// ==========================================
+
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+
+// ==========================================
+// API ROUTES
+// ==========================================
 
 app.use("/api/sports", sportsRoutes);
 app.use("/api/auth", authRoutes);
@@ -89,37 +111,17 @@ app.use("/api/operating-hours", operatingHoursRoutes);
 app.use("/api", closureRoutes);
 app.use("/api/reservations", reservationRoutes);
 
-app.use(
-    "/api/facility-reviews",
-    facilityReviewRoutes
-);
+app.use("/api/facility-reviews", facilityReviewRoutes);
+app.use("/api/owner", ownerRoutes);
+app.use("/api/qr", qrRoutes);
+app.use("/api/open-play", openPlayRoutes);
+app.use("/api/player", playerRoutes);
+app.use("/api/deletion-requests", deletionRequestRoutes);
 
-app.use(
-    "/api/owner",
-    ownerRoutes
-);
+// ==========================================
+// HEALTH CHECK
+// ==========================================
 
-app.use(
-    "/api/qr",
-    qrRoutes
-);
-
-app.use(
-    "/api/open-play",
-    openPlayRoutes
-);
-
-app.use(
-    "/api/player",
-    playerRoutes
-);
-
-app.use(
-    "/api/deletion-requests",
-    deletionRequestRoutes
-);
-
-// Health check endpoint
 app.get("/health", (req, res) => {
     res.json({
         status: "healthy",
@@ -128,7 +130,10 @@ app.get("/health", (req, res) => {
     });
 });
 
-// Root endpoint
+// ==========================================
+// ROOT ENDPOINT
+// ==========================================
+
 app.get("/", (req, res) => {
     res.json({
         message: "Sports Court Platform API",
@@ -136,7 +141,10 @@ app.get("/", (req, res) => {
     });
 });
 
-// 404 handler
+// ==========================================
+// 404 HANDLER
+// ==========================================
+
 app.use((req, res) => {
     res.status(404).json({
         success: false,
@@ -144,7 +152,10 @@ app.use((req, res) => {
     });
 });
 
-// Global error handler
+// ==========================================
+// GLOBAL ERROR HANDLER
+// ==========================================
+
 app.use((err, req, res, next) => {
     console.error("Unhandled error:", err);
 
@@ -156,12 +167,9 @@ app.use((err, req, res, next) => {
     }
 });
 
-
 // ==========================================
-// START SERVER
+// OPEN PLAY TERMINATION
 // ==========================================
-
-const PORT = process.env.PORT || 5000;
 
 let openPlayTerminationInProgress = false;
 
@@ -186,15 +194,25 @@ const terminateExpiredOpenPlaySessions = async () => {
             await terminateExpiredOpenPlayMatchesForSession(session.id);
         }
     } catch (error) {
-        console.error("Open Play termination sweep failed:", error);
+        console.error(
+            "Open Play termination sweep failed:",
+            error
+        );
     } finally {
         openPlayTerminationInProgress = false;
     }
 };
 
+// ==========================================
+// FACILITY PROOF COLUMNS
+// ==========================================
+
 const ensureFacilityProofColumns = async () => {
     try {
-        const [cols] = await pool.query("SHOW COLUMNS FROM facilities LIKE 'proof_document_%'");
+        const [cols] = await pool.query(
+            "SHOW COLUMNS FROM facilities LIKE 'proof_document_%'"
+        );
+
         if (cols.length === 0) {
             await pool.query(`
                 ALTER TABLE facilities
@@ -202,12 +220,22 @@ const ensureFacilityProofColumns = async () => {
                 ADD COLUMN proof_document_type VARCHAR(100) NULL AFTER proof_document_name,
                 ADD COLUMN proof_document_data MEDIUMBLOB NULL AFTER proof_document_type
             `);
-            console.log("Auto-migrated proof_document columns into facilities table.");
+
+            console.log(
+                "Auto-migrated proof_document columns into facilities table."
+            );
         }
     } catch (err) {
-        console.error("Facility proof columns check error:", err.message);
+        console.error(
+            "Facility proof columns check error:",
+            err.message
+        );
     }
 };
+
+// ==========================================
+// OWNER VERIFICATION DOCUMENTS
+// ==========================================
 
 const ensureOwnerVerificationDocuments = async () => {
     try {
@@ -250,37 +278,53 @@ const ensureOwnerVerificationDocuments = async () => {
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 UNIQUE KEY uq_owner_verification_document (request_id, doc_key),
                 CONSTRAINT fk_owner_verification_document_request
-                    FOREIGN KEY (request_id) REFERENCES owner_verification_requests(id)
+                    FOREIGN KEY (request_id)
+                    REFERENCES owner_verification_requests(id)
                     ON DELETE CASCADE ON UPDATE CASCADE
             )
         `);
+
     } catch (err) {
-        console.error("Owner verification documents migration error:", err.message);
+        console.error(
+            "Owner verification documents migration error:",
+            err.message
+        );
     }
 };
+
+// ==========================================
+// PLAYER VERIFICATION TABLE
+// ==========================================
 
 const ensurePlayerVerificationTable = async () => {
     try {
         await pool.query(`
             CREATE TABLE IF NOT EXISTS player_verification_pending (
-                id                     INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-                email                  VARCHAR(255) NOT NULL UNIQUE,
-                first_name             VARCHAR(100) NOT NULL,
-                last_name              VARCHAR(100) NOT NULL,
-                password_hash          VARCHAR(255) NOT NULL,
-                verification_code_hash VARCHAR(64)  NOT NULL,
-                code_expires_at        DATETIME     NOT NULL,
-                code_sent_at           DATETIME     NOT NULL,
-                failed_attempts        TINYINT UNSIGNED NOT NULL DEFAULT 0,
-                created_at             TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                updated_at             TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                email VARCHAR(255) NOT NULL UNIQUE,
+                first_name VARCHAR(100) NOT NULL,
+                last_name VARCHAR(100) NOT NULL,
+                password_hash VARCHAR(255) NOT NULL,
+                verification_code_hash VARCHAR(64) NOT NULL,
+                code_expires_at DATETIME NOT NULL,
+                code_sent_at DATETIME NOT NULL,
+                failed_attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
                 INDEX idx_pvp_email (email)
             )
         `);
     } catch (err) {
-        console.error("player_verification_pending migration error:", err.message);
+        console.error(
+            "player_verification_pending migration error:",
+            err.message
+        );
     }
 };
+
+// ==========================================
+// DELETION REQUESTS TABLE
+// ==========================================
 
 const ensureDeletionRequests = async () => {
     try {
@@ -307,34 +351,52 @@ const ensureDeletionRequests = async () => {
             )
         `);
     } catch (err) {
-        console.error("Deletion requests migration error:", err.message);
+        console.error(
+            "Deletion requests migration error:",
+            err.message
+        );
     }
 };
+
+// ==========================================
+// RESERVATION BATCH ID
+// ==========================================
 
 const ensureReservationBatchId = async () => {
     try {
         const [cols] = await pool.query(
             "SHOW COLUMNS FROM reservations LIKE 'batch_id'"
         );
+
         if (cols.length === 0) {
             await pool.query(
                 "ALTER TABLE reservations ADD COLUMN batch_id VARCHAR(36) NULL AFTER notes"
             );
+
             await pool.query(
                 "ALTER TABLE reservations ADD INDEX idx_reservation_batch (batch_id)"
             );
+
             console.log("reservations.batch_id column added.");
         }
     } catch (err) {
-        console.error("Reservation batch_id migration error:", err.message);
+        console.error(
+            "Reservation batch_id migration error:",
+            err.message
+        );
     }
 };
+
+// ==========================================
+// AUTH ENVIRONMENT VALIDATION
+// ==========================================
 
 const validateAuthEnvironment = () => {
     const jwtSecret = (process.env.JWT_SECRET || "").trim();
 
     if (!jwtSecret) {
-        console.error("[Auth] ❌ JWT_SECRET is missing.");
+        console.error("[Auth] JWT_SECRET is missing.");
+
         if (isProduction) {
             process.exit(1);
         }
@@ -343,18 +405,22 @@ const validateAuthEnvironment = () => {
         jwtSecret === "your_super_secret_key_change_this"
     ) {
         console.warn(
-            "[Auth] ⚠️ JWT_SECRET is weak or using a known placeholder. Replace it with a strong random secret before deploying."
+            "[Auth] JWT_SECRET is weak or using a known placeholder. Replace it with a strong random secret before deploying."
         );
     }
 
     if (isProduction && allowedOrigins.length === 0) {
         console.warn(
-            "[CORS] ⚠️ CORS_ORIGIN is not set in production. Browser cross-origin requests will be rejected."
+            "[CORS] CORS_ORIGIN is not set in production. Browser cross-origin requests will be rejected."
         );
     }
 };
 
 validateAuthEnvironment();
+
+// ==========================================
+// START SERVER - RAILWAY
+// ==========================================
 
 const PORT = process.env.PORT || 3000;
 
@@ -362,6 +428,7 @@ app.listen(PORT, "0.0.0.0", () => {
     console.log(Server running on port ${PORT});
 
     verifyMailer();
+
     ensureFacilityProofColumns();
     ensureOwnerVerificationDocuments();
     ensurePlayerVerificationTable();
