@@ -37,9 +37,15 @@ const isProduction = process.env.NODE_ENV === "production";
 
 if (isProduction || process.env.TRUST_PROXY) {
     const rawTrustProxy = process.env.TRUST_PROXY;
-    const trustProxy = rawTrustProxy && !Number.isNaN(Number(rawTrustProxy))
-        ? Number(rawTrustProxy)
-        : rawTrustProxy || 1;
+
+    const trustProxy = rawTrustProxy === "true"
+        ? true
+        : rawTrustProxy === "false"
+            ? false
+            : rawTrustProxy && !Number.isNaN(Number(rawTrustProxy))
+                ? Number(rawTrustProxy)
+                : 1;
+
     app.set("trust proxy", trustProxy);
 }
 
